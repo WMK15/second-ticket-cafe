@@ -16,7 +16,7 @@ function sign(x,z,y,msg,bg='#273c33',fg='#fff0c7'){
 }
 function person(x,z,style){
  const [a,b]=p(x,z);
- let s='<g transform="translate('+a+','+b+')">'+ellipse(0,1,13,5,'#513b3460')+'<path d="M-6-10v11M6-10v11" stroke="#231e19" stroke-width="5" stroke-linecap="round"/><path d="M-11-16q0-12 11-12t11 12l-2 8h-18z" fill="'+style.body+'" stroke="#50392c"/>';
+ let s='<g'+(style.role?' data-sprite="'+style.role+'"':'')+' transform="translate('+a+','+b+')">'+ellipse(0,1,13,5,'#513b3460')+'<path d="M-6-10v11M6-10v11" stroke="#231e19" stroke-width="5" stroke-linecap="round"/><path d="M-11-16q0-12 11-12t11 12l-2 8h-18z" fill="'+style.body+'" stroke="#50392c"/>';
  s+='<circle cx="0" cy="-32" r="8.3" fill="'+(style.skin||'#c98a5e')+'" stroke="#62402c"/><path d="M-8-34a8 8 0 0116 0H-8z" fill="'+(style.hair||'#372b23')+'"/>';
  if(style.apron)s+='<path d="M-6-20h12l2 11H-8z" fill="'+style.apron+'"/>';
  if(style.cup)s+='<path d="M11-18h8l-1 7h-6z" fill="#fff1c6" stroke="#704b2f"/>';
@@ -61,11 +61,14 @@ export function draw(svg,room,hov){
   const machine=box(2.25,6.39,.95,.68,'#526c5c',62,'#365343',34)+box(2.25,6.13,.59,.14,'#d4b49a',46,'#4a3326',37);
   const oven=box(4.93,6.4,.97,.7,'#bc8d68',55,'#62462e',33)+box(4.93,6.06,.69,.12,'#412f23',45,'#7e4d2f',36);
   counter=box(3.55,6.45,4.65,.83,'#bd8557',34,'#875034')+machine+oven;
-  sprites.push([10.4,counter]);
+  // The long counter is a foreground occluder, not a single tile at its midpoint.
+  // Public-side staff pass behind the whole fixture; the private barista lane is in front.
+  sprites.push([18,'<g data-sprite="counter">'+counter+'</g>']);
  }else sprites.push([10.4,counter]);
  for(const [role,state]of Object.entries(room.people)){
   const [x,z]=state.point; const is=role==='you';
-  sprites.push([is&&room.guests?16:x+z+.45,person(x,z,{body:is?'#deb267':'#5e9b7b',apron:is?'#563627':'#30564a',hair:is?'#3a2a22':'#281d1a',skin:is?'#c58a63':'#a97658',label:is?'YOU':(state.name||'PAT').toUpperCase(),labelBg:is?'#edc984':'#9bd4b2',cup:!!state.drink})]);
+  const depth=room.guests&&(is||z>=7)?19+x*.01:x+z+.45;
+  sprites.push([depth,person(x,z,{role,body:is?'#deb267':'#5e9b7b',apron:is?'#563627':'#30564a',hair:is?'#3a2a22':'#281d1a',skin:is?'#c58a63':'#a97658',label:is?'YOU':(state.name||'PAT').toUpperCase(),labelBg:is?'#edc984':'#9bd4b2',cup:!!state.drink})]);
  }
  html+=sprites.sort((a,b)=>a[0]-b[0]).map(x=>x[1]).join('');
  html+=sign(1,6,51,'Door','#655237');

@@ -62,3 +62,14 @@ test('the barista controller has a unique element for each UI hook',async()=>{
  const ids=[...html.matchAll(/<[a-z][^>]*?\bid="([^"]+)"/g)].map(m=>m[1]);
  for(const [,id] of controller.matchAll(/\$\('([^']+)'\)/g))assert.equal(ids.filter(x=>x===id).length,1,id);
 });
+test('the counter occludes public-side staff along its full width, not the barista',async()=>{
+ const {draw}=await import('../public/diner-art.mjs');
+ const svg={innerHTML:''},r=shiftRoom(0);
+ r.people.you.point=[2,7];r.people.waiter.point=[5,6];r.people.waiter2.point=[1,6];
+ draw(svg,r,null);
+ const layer=id=>svg.innerHTML.indexOf('data-sprite="'+id+'"');
+ const counter=layer('counter');
+ assert.ok(counter>layer('waiter')&&layer('waiter')>0);
+ assert.ok(counter>layer('waiter2')&&layer('waiter2')>0);
+ assert.ok(layer('you')>counter);
+});
