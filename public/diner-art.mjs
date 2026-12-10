@@ -77,7 +77,7 @@ export function draw(svg,room,hov,positions=null){
  for(const [role,state]of Object.entries(room.people)){
   const [x,z]=state.point; const is=role==='you';
   const depth=room.guests&&(is||z>=7)?19+x*.01:x+z+.45;
-  sprites.push([depth,person(...(positions?.[role]??[x,z]),{role,body:is?'#deb267':'#5e9b7b',apron:is?'#563627':'#30564a',hair:is?'#3a2a22':'#281d1a',skin:is?'#c58a63':'#a97658',label:is?'YOU':(state.name||'PAT').toUpperCase(),labelBg:is?'#edc984':'#9bd4b2',cup:!!state.drink})]);
+  sprites.push([depth,person(...(positions?.[role]??[x,z]),{role,body:is?'#deb267':role==='waiter2'?'#5b9db7':'#5e9b7b',apron:is?'#563627':'#30564a',hair:is?'#3a2a22':'#281d1a',skin:is?'#c58a63':'#a97658',label:is?'YOU':(state.name||'PAT').toUpperCase(),labelBg:is?'#edc984':role==='waiter2'?'#9cd1e0':'#9bd4b2',cup:!!state.drink})]);
  }
  html+=sprites.sort((a,b)=>a[0]-b[0]).map(x=>x[1]).join('');
  html+=room.guests?sign(10.1,1,62,'Entrance','#524832'):sign(1,6,51,'Door','#655237');

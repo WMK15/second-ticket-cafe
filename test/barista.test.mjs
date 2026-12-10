@@ -73,3 +73,12 @@ test('the counter occludes public-side staff along its full width, not the baris
  assert.ok(counter>layer('waiter2')&&layer('waiter2')>0);
  assert.ok(layer('you')>counter);
 });
+test('recipes are chosen without customer IDs; an unclaimed item is wasted',async()=>{
+ const {startRecipe,SERVICE_TABLES}=await import('../public/diner-service.mjs');
+ const r=shiftRoom(0);through(r,7);assert.equal(r.tables.length,5);assert.equal(SERVICE_TABLES.length,5);
+ assert.equal(startRecipe(r,'__proto__'),false);
+ assert.equal(startRecipe(r,'bun'),true);through(r,12);
+ assert.match(r.notice,/No ticket needed/);assert.equal(r.earned,0);
+ assert.equal(startRecipe(r,'espresso'),true);through(r,17);
+ assert.equal(ticketList(r)[0].state,'ready');assert.equal(ticketList(r)[0].name,'Nora');
+});

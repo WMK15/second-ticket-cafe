@@ -5,26 +5,32 @@ export const PASS=[4,6], ENTRY=[10,1], PICKUP=[10,3], ORDER_POINT=[2,6];
 export const STATIONS={coffee:{name:'Espresso machine',spot:[2,7]},pastry:{name:'Pastry oven',spot:[5,7]}};
 export const behindCounter=([x,z])=>Number.isInteger(x)&&x>=2&&x<=5&&z===7;
 export function restoreCounter(room){
+ for(const t of SERVICE_TABLES)if(!room.tables.some(p=>p.id===t.id))room.tables.push({...t,phase:'empty',guest:null});
  if(!behindCounter(room.people.you.point)){room.people.you.point=[3,7];room.playerJob=null;}
  return room;
 }
-const HOME=[[9,6],[9,4]], TAKEAWAY=[1,4,7], ADD_MORE=[2,5];
+const HOME=[[9,6],[9,5]], TAKEAWAY=[1,4,7], ADD_MORE=[2,5];
+export const SERVICE_TABLES=[...TABLES,
+ {id:'D',name:'Middle',x:5,z:2,stand:[5,3],color:'#af6d51'},
+ {id:'E',name:'Entrance',x:9,z:3,stand:[9,4],color:'#5b7c7d'}
+];
+const floorOpen=(x,z)=>walkable(x,z)&&!SERVICE_TABLES.some(t=>t.x===x&&t.z===z);
 const NAMES=['Nora','Remy','Inez','Mina','Owen','Jules','Ari','Robin'];
 const key=([x,z])=>x+','+z;
 export function route(start,target,occupied=[]){
- if(!walkable(...target)||occupied.some(p=>key(p)===key(target)))return null;
+ if(!floorOpen(...target)||occupied.some(p=>key(p)===key(target)))return null;
  const q=[[start,[]]],seen=new Set([key(start),...occupied.map(key)]);
  for(const [p,steps] of q){
   if(key(p)===key(target))return steps;
   for(const d of [[1,0],[0,1],[-1,0],[0,-1]]){
    const next=p.map((n,i)=>n+d[i]),k=key(next);
-   if(!seen.has(k)&&walkable(...next)){seen.add(k);q.push([next,[...steps,next]]);}
+   if(!seen.has(k)&&floorOpen(...next)){seen.add(k);q.push([next,[...steps,next]]);}
   }
  }
  return null;
 }
 export function shiftRoom(i){
- return {shiftIndex:i,shift:SHIFTS[i],tables:TABLES.map(t=>({...t,phase:'empty',guest:null})),people:{
+ return {shiftIndex:i,shift:SHIFTS[i],tables:SERVICE_TABLES.map(t=>({...t,phase:'empty',guest:null})),people:{
   you:{point:[3,7],drink:null},waiter:{name:'Pat',point:HOME[0],job:null},waiter2:{name:'Sam',point:HOME[1],job:null}}, guests:[], next:0, elapsed:0, earned:0, served:0, lost:0, delays:0, closed:false, notice:'Give the waiters a moment to open their first ticket.', notes:[],playerJob:null, lastStep:0};
 }
 export function occupied(room,role){return Object.entries(room.people).filter(([id])=>id!==role).map(([,a])=>a.point)}
@@ -138,6 +144,12 @@ export function startPrep(room,id,index){
  room.playerJob={type:'prep',id,index,spot:STATIONS[option.recipe.station].spot,finish:null};
  return true;
 }
+export function startRecipe(room,recipeId){
+ const recipe=Object.hasOwn(MENU,recipeId)&&MENU[recipeId];
+ if(!recipe||room.closed||room.playerJob?.type==='prep')return false;
+ room.playerJob={type:'prep',recipeId,spot:STATIONS[recipe.station].spot,finish:null};
+ return true;
+}
 export function startWalk(room,spot){
  if(!room.closed&&behindCounter(spot)&&room.playerJob?.type!=='prep'){room.playerJob={type:'walk',spot};return true;}
  return false;
@@ -145,11 +157,11 @@ export function startWalk(room,spot){
 export function prepClock(room){
  const j=room.playerJob;
  if(j?.type!=='prep')return null;
- const g=guestBy(room,j.id),item=g?.items[j.index],recipe=item&&MENU[item.id];
- if(!recipe||terminal(g))return null;
+ const g=guestBy(room,j.id),item=g?.items[j.index],recipe=j.recipeId?MENU[j.recipeId]:item&&MENU[item.id];
+ if(!recipe||g&&terminal(g))return null;
  const full=recipe.ms/1000;
  const remaining=j.finish==null?full:Math.max(0,j.finish-room.elapsed);
- return {recipe,guest:g.name,full,remaining,walking:j.finish==null};
+ return {recipe,guest:g?.name,full,remaining,walking:j.finish==null};
 }
 export function callPickup(room,id){
  const g=guestBy(room,id);
@@ -163,12 +175,15 @@ function walkPlayer(room){
   const dx=Math.sign(j.spot[0]-a.point[0]);const next=[a.point[0]+dx,7];if(behindCounter(next))a.point=next;return;
  }
  if(j.type==='walk'){room.playerJob=null;return;}
- const g=guestBy(room,j.id);
- if(!g||terminal(g)){room.playerJob=null;return;}
- const item=g.items[j.index],recipe=MENU[item.id];
+ const initial=guestBy(room,j.id);
+ const recipe=j.recipeId?MENU[j.recipeId]:initial?.items[j.index]&&MENU[initial.items[j.index].id];
+ if(!recipe||initial&&terminal(initial)){room.playerJob=null;return;}
  if(j.finish==null){j.startedAt=room.elapsed;j.finish=room.elapsed+recipe.ms/1000;return;}
  if(room.elapsed<j.finish)return;
- item.state='done';room.playerJob=null;
+ room.playerJob=null;
+ const match=j.recipeId?prepOptions(room).find(o=>o.item.id===j.recipeId):initial&&{guest:initial,item:initial.items[j.index]};
+ if(!match){tell(room,'No ticket needed '+recipe.name.toLowerCase()+'.');return;}
+ const {guest:g,item}=match;item.state='done';
  if(g.items.every(i=>i.state==='done')){g.state='ready';tell(room,g.name+'’s order is ready. Call a waiter.');}
  else tell(room,recipe.name+' is ready. Finish the rest of '+g.name+'’s order.');
 }
