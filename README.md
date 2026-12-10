@@ -20,6 +20,14 @@ Node 22. Run `npm install` then `npm test` and `npm start`. You work behind the 
 
 The live build runs on Vercel. Pat and Sam make their dispatch decisions in the browser, so the game doesn't depend on either service.
 
+### How we planned to use Trigger.dev
+
+The browser would keep running movement, collisions, cooking and the shift clock. When Pat or Sam was free, it would send a small snapshot of the legal jobs to Vercel. Each job says whether it is a seating, order or pickup job, whether the customer is dining in or taking away, and how much patience, prep time and walking time remain.
+
+Vercel would start the [`diner-waiter` task](sponsor/trigger/tasks/diner-waiter.ts) with a unique decision ID. The task gives called pickups priority, then chooses the job with the least spare time. Rules are the default for the new snapshot format. Set `TRIGGER_DINER_USE_MODEL=true` and configure a server-side `OPENAI_API_KEY` to let OpenAI choose among eligible non-pickup jobs. The response carries the decision ID and shift revision back; the game would apply it only if the job, revision and deadline still match. That final check prevents a slow or repeated response from assigning someone twice.
+
+The task source and its five-table snapshot are tested locally. The live game does **not** send these snapshots. The server handoff, applied-run check and production task still need a live integration test once production deployment is available. The earlier `cafe-amendment` task belongs to the preserved counter prototype, not the current waiter flow.
+
 ## Audio credits
 
 The game opens muted. Enable Sound to play the soundtrack during a shift.

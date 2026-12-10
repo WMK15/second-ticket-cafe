@@ -78,6 +78,24 @@ function candidates(room){
   return [];
  }).sort((a,b)=>a.rank-b.rank||a.g.id-b.g.id);
 }
+// A bounded, name-free snapshot for a future server-mediated dispatch call.
+// It is not sent by the production game.
+export function dispatchSnapshot(room,{waiter,decisionId,revision,expiresAt}){
+ const actor=room.people[waiter];
+ const options=room.closed||!['waiter','waiter2'].includes(waiter)||!actor||actor.job?[]:candidates(room).flatMap(c=>{
+  const first=route(actor.point,c.spot,occupied(room,waiter));
+  if(!first)return [];
+  const table=c.g.takeaway?null:(c.g.table||c.table);
+  const delivery=c.g.takeaway?PICKUP:room.tables.find(t=>t.id===table)?.stand;
+  const second=delivery&&route(c.spot,delivery);
+  if(!second)return [];
+  return [{id:c.task+'-'+c.g.id,kind:c.task,guest:c.g.id,table,service:c.g.takeaway?'takeaway':'eat-in',
+   patienceMs:Math.max(0,Math.round((c.g.deadline-room.elapsed)*1000)),
+   prepMs:c.g.items.filter(i=>i.state!=='done').reduce((total,i)=>total+MENU[i.id].ms,0),
+   walkMs:(first.length+second.length)*130}];
+ }).slice(0,8);
+ return {schemaVersion:1,waiter,decisionId,revision,expiresAt,options};
+}
 export function dispatchOptions(room){
  return candidates(room).filter(c=>c.task!=='collect').slice(0,8).map(c=>({id:'order-'+(c.g.table||'A')+'-'+c.g.id,kind:'order',label:c.g.name+' '+(c.g.takeaway?'takeaway':'eat-in')+', '+Math.max(0,Math.round(c.g.deadline-room.elapsed))+' seconds left'}));
 }
