@@ -92,6 +92,7 @@ sound.setVisible(!document.hidden);
 const demo=$('demoDialog'),demoPlayer=$('demoPlayer');
 let demoOpenedAt=null;
 document.addEventListener('visibilitychange',()=>sound.setVisible(!document.hidden&&!demo.open));
+$('openGuide').onclick=()=>{if(playing){data.room=room;save();}location.assign('./how-to-play');};
 $('openDemo').onclick=()=>{
  if(demo.open)return;
  demoOpenedAt=performance.now();
