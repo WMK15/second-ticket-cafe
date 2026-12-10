@@ -11,7 +11,7 @@ Six shifts add faster arrivals, impatient guests, additional courses and competi
 
 ## Run and test
 
-Node 22. Run `npm install` then `npm test` and `npm start`. You work behind the counter. Click the espresso machine or pastry oven, choose what to make, and wait for the preparation timer. Use the station buttons as a keyboard-friendly alternative. Shift unlocks, personal bests and resumable checkpoints are saved in the current browser. They do not sync to Notion, and there is no shared leaderboard. Menu and shift settings live in `public/diner-menu.mjs`. Sound is opt-in. The earlier counter prototype is preserved at `/counter`.
+Node 22. Run `npm install` then `npm test` and `npm start`. You work behind the counter. Click the espresso machine or pastry oven to walk over, then choose what to make. Each machine has its own timer, so you can brew and bake at the same time. Use the station buttons as a keyboard-friendly alternative. Shift unlocks, personal bests and resumable checkpoints are saved in the current browser. They do not sync to Notion, and there is no shared leaderboard. Menu and shift settings live in `public/diner-menu.mjs`. Sound is opt-in. The earlier counter prototype is preserved at `/counter`.
 
 ## Hackathon integrations we tried
 

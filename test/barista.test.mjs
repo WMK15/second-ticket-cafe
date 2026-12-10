@@ -88,3 +88,32 @@ test('the opening shift introduces all three guests by 16 seconds and later rush
  step(opening,16);assert.equal(opening.next,3);
  assert.ok(shiftRoom(5).shift.interval<opening.shift.interval);
 });
+test('clicking a station redirects the player while both independent timers keep running',async()=>{
+ const {startRecipe,visitStation}=await import('../public/diner-service.mjs');
+ const room=shiftRoom(0);
+ through(room,11);
+ assert.ok(visitStation(room,'coffee'));through(room,11.6);
+ assert.deepEqual(room.people.you.point,STATIONS.coffee.spot);
+ assert.ok(startRecipe(room,'espresso'));
+ through(room,12.0);
+ const first=prepClock(room,'coffee');
+ assert.ok(first&&!first.walking);
+ assert.equal(startRecipe(room,'latte'),false);
+ assert.ok(visitStation(room,'pastry'));through(room,12.65);
+ assert.deepEqual(room.people.you.point,STATIONS.pastry.spot);
+ assert.ok(startRecipe(room,'croissant'));through(room,13.1);
+ assert.ok(prepClock(room,'coffee').remaining<first.remaining);
+ assert.equal(prepClock(room,'pastry').walking,false);
+ assert.equal(prepClock(room,'coffee').walking,false);
+ through(room,15.7);assert.equal(prepClock(room,'coffee'),null);assert.equal(prepClock(room,'pastry'),null);
+ assert.equal(room.guests.find(g=>g.name==='Nora').state,'ready');
+ assert.equal(room.guests.find(g=>g.name==='Remy').state,'ready');
+});
+test('an old in-progress preparation migrates to its own machine',async()=>{
+ const {restoreCounter}=await import('../public/diner-service.mjs');
+ const room=shiftRoom(0);through(room,7);delete room.stationJobs;
+ room.playerJob={type:'prep',recipeId:'espresso',spot:STATIONS.coffee.spot,finish:8};
+ restoreCounter(room);
+ assert.ok(prepClock(room,'coffee'));assert.equal(room.playerJob,null);
+ through(room,9);assert.equal(room.guests[0].state,'ready');
+});

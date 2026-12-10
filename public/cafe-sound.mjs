@@ -41,6 +41,6 @@ export function serviceCues(previous,current){
 export function audioState(room){
  return {next:room.next,earned:room.earned,
   ready:room.guests.filter(g=>g.state==='ready'||g.state==='delivery'||g.state==='paid').length,
-  pour:room.playerJob?.type==='prep'&&room.playerJob.finish!=null&&room.playerJob.spot[0]===2
+  pour:room.stationJobs?.coffee?.finish!=null
  };
 }

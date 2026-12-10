@@ -6,6 +6,15 @@ export const STATIONS={coffee:{name:'Espresso machine',spot:[2,7]},pastry:{name:
 export const behindCounter=([x,z])=>Number.isInteger(x)&&x>=2&&x<=5&&z===7;
 export function restoreCounter(room){
  for(const t of SERVICE_TABLES)if(!room.tables.some(p=>p.id===t.id))room.tables.push({...t,phase:'empty',guest:null});
+ const old=room.playerJob;
+ room.stationJobs??={coffee:null,pastry:null};
+ if(old?.type==='prep'){
+  const id=old.recipeId||room.guests.find(g=>g.id===old.id)?.items[old.index]?.id;
+  if(id&&MENU[id]){
+   const station=MENU[id].station;room.stationJobs[station]??={...old,recipeId:old.recipeId||null};
+   room.playerJob=old.finish==null?{type:'walk',spot:STATIONS[station].spot}:null;
+  }else room.playerJob=null;
+ }
  if(!behindCounter(room.people.you.point)){room.people.you.point=[3,7];room.playerJob=null;}
  return room;
 }
@@ -31,7 +40,7 @@ export function route(start,target,occupied=[]){
 }
 export function shiftRoom(i){
  return {shiftIndex:i,shift:SHIFTS[i],tables:SERVICE_TABLES.map(t=>({...t,phase:'empty',guest:null})),people:{
-  you:{point:[3,7],drink:null},waiter:{name:'Pat',point:HOME[0],job:null},waiter2:{name:'Sam',point:HOME[1],job:null}}, guests:[], next:0, elapsed:0, earned:0, served:0, lost:0, delays:0, closed:false, notice:'Give the waiters a moment to open their first ticket.', notes:[],playerJob:null, lastStep:0};
+  you:{point:[3,7],drink:null},waiter:{name:'Pat',point:HOME[0],job:null},waiter2:{name:'Sam',point:HOME[1],job:null}}, guests:[], next:0, elapsed:0, earned:0, served:0, lost:0, delays:0, closed:false, notice:'Give the waiters a moment to open their first ticket.', notes:[],playerJob:null,stationJobs:{coffee:null,pastry:null}, lastStep:0};
 }
 export function occupied(room,role){return Object.entries(room.people).filter(([id])=>id!==role).map(([,a])=>a.point)}
 const guestBy=(r,id)=>r.guests.find(g=>g.id===id);
@@ -155,31 +164,38 @@ function walkStaff(room,role){
 export function prepOptions(room){
  return ticketList(room).filter(g=>g.state==='ticket').flatMap(g=>g.items.flatMap((i,n)=>i.state==='new'?[{guest:g,item:i,index:n,recipe:MENU[i.id]}]:[]));
 }
+function jobRecipe(room,job){
+ if(job.recipeId)return MENU[job.recipeId];
+ const item=guestBy(room,job.id)?.items[job.index];return item&&MENU[item.id];
+}
+function armStation(room,recipe,job){
+ if(room.closed||room.stationJobs[recipe.station])return false;
+ room.stationJobs[recipe.station]={...job,finish:null};
+ return visitStation(room,recipe.station);
+}
 export function startPrep(room,id,index){
- if(room.closed||room.playerJob)return false;
  const option=prepOptions(room).find(o=>o.guest.id===id&&o.index===index);
- if(!option)return false;
- room.playerJob={type:'prep',id,index,spot:STATIONS[option.recipe.station].spot,finish:null};
- return true;
+ return !!option&&armStation(room,option.recipe,{id,index});
 }
 export function startRecipe(room,recipeId){
  const recipe=Object.hasOwn(MENU,recipeId)&&MENU[recipeId];
- if(!recipe||room.closed||room.playerJob?.type==='prep')return false;
- room.playerJob={type:'prep',recipeId,spot:STATIONS[recipe.station].spot,finish:null};
- return true;
+ return !!recipe&&armStation(room,recipe,{recipeId});
 }
 export function startWalk(room,spot){
- if(!room.closed&&behindCounter(spot)&&room.playerJob?.type!=='prep'){room.playerJob={type:'walk',spot};return true;}
+ if(!room.closed&&behindCounter(spot)){room.playerJob={type:'walk',spot};return true;}
  return false;
 }
-export function prepClock(room){
- const j=room.playerJob;
- if(j?.type!=='prep')return null;
- const g=guestBy(room,j.id),item=g?.items[j.index],recipe=j.recipeId?MENU[j.recipeId]:item&&MENU[item.id];
+export function visitStation(room,station){
+ return Object.hasOwn(STATIONS,station)&&startWalk(room,STATIONS[station].spot);
+}
+export function prepClock(room,station=null){
+ const id=station??Object.keys(STATIONS).find(id=>room.stationJobs[id]);
+ const j=id&&room.stationJobs[id];if(!j)return null;
+ const g=guestBy(room,j.id),recipe=jobRecipe(room,j);
  if(!recipe||g&&terminal(g))return null;
  const full=recipe.ms/1000;
  const remaining=j.finish==null?full:Math.max(0,j.finish-room.elapsed);
- return {recipe,guest:g?.name,full,remaining,walking:j.finish==null};
+ return {recipe,guest:g?.name,full,remaining,walking:j.finish==null,station:id};
 }
 export function callPickup(room,id){
  const g=guestBy(room,id);
@@ -187,23 +203,30 @@ export function callPickup(room,id){
  g.called=true;g.requestedAt=room.elapsed;tell(room,g.name+'’s order is at the pass. A waiter will collect it.');return true;
 }
 function walkPlayer(room){
- const j=room.playerJob;if(!j)return;
- const a=room.people.you;
- if(key(a.point)!==key(j.spot)){
-  const dx=Math.sign(j.spot[0]-a.point[0]);const next=[a.point[0]+dx,7];if(behindCounter(next))a.point=next;return;
+ const job=room.playerJob;if(!job)return;
+ const player=room.people.you;
+ const dx=Math.sign(job.spot[0]-player.point[0]);
+ if(dx){const next=[player.point[0]+dx,7];if(behindCounter(next))player.point=next;}
+ if(key(player.point)===key(job.spot))room.playerJob=null;
+}
+function stepMachines(room){
+ for(const [station,definition] of Object.entries(STATIONS)){
+  const j=room.stationJobs[station];if(!j)continue;
+  const initial=guestBy(room,j.id),recipe=jobRecipe(room,j);
+  if(!recipe||initial&&terminal(initial)){room.stationJobs[station]=null;continue;}
+  if(j.finish==null){
+   if(key(room.people.you.point)===key(definition.spot)){j.startedAt=room.elapsed;j.finish=room.elapsed+recipe.ms/1000;}
+   continue;
+  }
+  if(room.elapsed<j.finish)continue;
+  room.stationJobs[station]=null;
+  const item=initial?.items[j.index];
+  const match=j.recipeId?prepOptions(room).find(o=>o.item.id===j.recipeId):item?.state==='new'?{guest:initial,item}:null;
+  if(!match){tell(room,'No ticket needed '+recipe.name.toLowerCase()+'.');continue;}
+  const g=match.guest;match.item.state='done';
+  if(g.items.every(i=>i.state==='done')){g.state='ready';tell(room,g.name+'’s order is ready. Call a waiter.');}
+  else tell(room,recipe.name+' is ready. Finish the rest of '+g.name+'’s order.');
  }
- if(j.type==='walk'){room.playerJob=null;return;}
- const initial=guestBy(room,j.id);
- const recipe=j.recipeId?MENU[j.recipeId]:initial?.items[j.index]&&MENU[initial.items[j.index].id];
- if(!recipe||initial&&terminal(initial)){room.playerJob=null;return;}
- if(j.finish==null){j.startedAt=room.elapsed;j.finish=room.elapsed+recipe.ms/1000;return;}
- if(room.elapsed<j.finish)return;
- room.playerJob=null;
- const match=j.recipeId?prepOptions(room).find(o=>o.item.id===j.recipeId):initial&&{guest:initial,item:initial.items[j.index]};
- if(!match){tell(room,'No ticket needed '+recipe.name.toLowerCase()+'.');return;}
- const {guest:g,item}=match;item.state='done';
- if(g.items.every(i=>i.state==='done')){g.state='ready';tell(room,g.name+'’s order is ready. Call a waiter.');}
- else tell(room,recipe.name+' is ready. Finish the rest of '+g.name+'’s order.');
 }
 // Fixed steps make arrivals, collisions and time limits agree across frame rates.
 export function step(room,seconds){
@@ -220,7 +243,7 @@ export function step(room,seconds){
    if(terminal(g)||room.elapsed<g.deadline)continue;
    g.state='gone';clearTable(room,g);room.lost++;tell(room,g.name+' got tired of waiting and left.');
   }
-  walkPlayer(room);
+  walkPlayer(room);stepMachines(room);
   if(!Object.entries(room.people).some(([id,a])=>id!=='you'&&key(a.point)===key(PASS)))room.passBlocked=false;
   const roles=Math.round(room.lastStep/.13)%2?['waiter','waiter2']:['waiter2','waiter'];
   for(const role of roles)walkStaff(room,role);

@@ -1,7 +1,7 @@
 import {cafeSound,serviceCues,audioState} from './cafe-sound.mjs';
 import {draw,project} from './diner-art.mjs';
 import {MENU,SHIFTS} from './diner-menu.mjs';
-import {shiftRoom,step,ticketList,startPrep,startWalk,callPickup,STATIONS,startRecipe,prepClock,restoreCounter,behindCounter} from './diner-service.mjs';
+import {shiftRoom,step,ticketList,startPrep,startWalk,callPickup,STATIONS,startRecipe,visitStation,prepClock,restoreCounter,behindCounter} from './diner-service.mjs';
 import {blendPoint,patience} from './diner-visual.mjs';
 const $=id=>document.getElementById(id),floor=$('floor');
 const KEY='second-ticket-barista-v1';
@@ -64,7 +64,7 @@ function paintRoom(){
  });
  // Repaint static scenery only when guests, occlusion or held items change.
  const sorted=[...order,...[5,5,7,9,9,12,18,...room.tables.map(t=>t.x+t.z)].map(depth=>({role:'layer'+depth,depth}))].sort((a,b)=>a.depth-b.depth);
- const visual=JSON.stringify([sorted.map(a=>[a.role,a.drink]),room.tables,room.guests.map(g=>[g.id,g.state]),cursor]);
+ const visual=JSON.stringify([sorted.map(a=>[a.role,a.drink]),room.tables,room.guests.map(g=>[g.id,g.state]),Object.values(room.stationJobs).map(Boolean),cursor]);
  if(visual!==lastVisual){
   const positions=Object.fromEntries([...eased].map(([role,a])=>[role,shown(a,now)]));
   draw(floor,room,cursor,positions);lastVisual=visual;
@@ -192,41 +192,42 @@ function finish(){
 }
 function openStation(station,focus=false){
  if(!playing)return;
- selectedStation=station;renderStations();
+ selectedStation=station;if(station)visitStation(room,station);renderStations();
  if(focus&&station){$('closeStation').focus({preventScroll:true});if(matchMedia('(max-width: 860px)').matches)$('stationMenu').scrollIntoView({block:'nearest'});}
 }
 function renderStations(){
  for(const [id,station] of Object.entries({coffee:'coffeeStation',pastry:'pastryStation'})){
   $(station).disabled=!playing;$(station).setAttribute('aria-expanded',String(selectedStation===id));
  }
- const active=prepClock(room);
- $('prepStatus').hidden=!playing||!active;
- if(active){
-  const label=active.recipe.name;
-  if($('prepName').textContent!==label)$('prepName').textContent=label;
-  $('prepTime').textContent=active.walking?'Walking to station':active.remaining.toFixed(1)+'s';
-  $('prepProgress').max=active.full;$('prepProgress').value=active.full-active.remaining;
+ for(const id of Object.keys(STATIONS)){
+  const active=playing?prepClock(room,id):null,stationName=id==='coffee'?'Espresso':'Bakery';
+  const clock=$(id+'Clock'),bar=$(id+'Progress');
+  clock.dataset.state=!active?'idle':active.walking?'queued':'running';
+  $(id+'Item').textContent=active?.recipe.name||stationName;
+  $(id+'Time').textContent=!active?'Idle':active.walking?'Waiting':active.remaining.toFixed(1)+'s';
+  bar.max=active?.full||1;bar.value=active?active.full-active.remaining:0;
  }
  $('stationMenu').hidden=!selectedStation;
  if(!selectedStation){lastStation='';return;}
- const k=JSON.stringify([selectedStation,room.playerJob?.type==='prep']);
+ const station=selectedStation,active=prepClock(room,station);
+ const k=JSON.stringify([station,!!active]);
  if(k===lastStation)return;
  lastStation=k;
- $('stationTitle').textContent=STATIONS[selectedStation].name;
- $('stationHint').textContent=active?'Finish the current item first.':'Choose a recipe.';
+ $('stationTitle').textContent=STATIONS[station].name;
+ $('stationHint').textContent=active?'This machine is busy. The other station is independent.':'Choose a recipe.';
  const recipes=Object.entries(MENU).filter(([,r])=>r.station===selectedStation);
  $('stationRecipes').replaceChildren(...recipes.map(([id,recipe])=>{
   const li=document.createElement('li'),b=button('Prepare '+recipe.name,()=>{
    if(startRecipe(room,id)){selectedStation=null;render();$(recipe.station==='coffee'?'coffeeStation':'pastryStation').focus({preventScroll:true});}
   });
   b.replaceChildren(dish(id,recipe.name),node('span',(recipe.ms/1000).toFixed(1)+'s'));
-  b.setAttribute('aria-label','Prepare '+recipe.name);b.disabled=room.playerJob?.type==='prep';li.append(b);return li;
+  b.setAttribute('aria-label','Prepare '+recipe.name);b.disabled=!!active;li.append(b);return li;
  }));
 
 }
 function tickets(){
  const list=ticketList(room);
- const k=JSON.stringify([playing,room.playerJob?.type,room.playerJob?.id,room.playerJob?.index,list.map(g=>[g.id,g.course,g.state,g.called,g.items.map(i=>i.state)])]);
+ const k=JSON.stringify([playing,Object.values(room.stationJobs).map(j=>[j?.id,j?.index]),list.map(g=>[g.id,g.course,g.state,g.called,g.items.map(i=>i.state)])]);
  if(k===lastTickets)return;
  lastTickets=k;
  $('actions').replaceChildren(...list.map((g,index)=>{
@@ -236,7 +237,7 @@ function tickets(){
   card.append(title,detail,due);
   if(g.state==='ticket')g.items.forEach((i,n)=>{
    if(i.state==='done'){card.append(dish(i.id,MENU[i.id].name+' ready','p'));return;}
-   const active=room.playerJob?.type==='prep'&&room.playerJob?.id===g.id&&room.playerJob.index===n;
+   const active=Object.values(room.stationJobs).some(j=>j?.id===g.id&&j.index===n);
    card.append(dish(i.id,MENU[i.id].name+(active?' / In progress':''),'p'));
   });
   if(g.state==='ready'&&!g.called){

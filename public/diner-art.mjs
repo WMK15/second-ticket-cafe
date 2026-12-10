@@ -85,7 +85,7 @@ export function draw(svg,room,hov,positions=null){
  for(let z=0;z<HEIGHT;z++)for(let x=0;x<WIDTH;x++)if(room.guests?z===7&&x>=2&&x<=5:walkable(x,z))html+=tile(x,z,'transparent','none','class="floor-cell" data-x="'+x+'" data-z="'+z+'"');
  if(room.guests)for(const [id,x,label] of [['coffee',2.25,'Espresso'],['pastry',4.93,'Pastries']]){
   const [a,b]=p(x,6.38,56);
-  const ready=room.playerJob?.type==='prep'&&room.playerJob.spot[0]===(id==='coffee'?2:5);
+  const ready=Boolean(room.stationJobs?.[id]);
   html+='<g class="machine-hit" data-station="'+id+'" aria-hidden="true"><title>'+label+'</title>'+sign(x,6.38,80,label,ready?'#704b22':'#34493b')+'<rect x="'+(a-37)+'" y="'+(b-39)+'" width="74" height="61" fill="transparent" stroke="transparent" rx="5"/></g>';
  }
  svg.innerHTML=html;

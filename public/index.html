@@ -14,7 +14,10 @@
 <aside class="rail">
 <div class="task-rail"><h2>Service</h2><section class="counter-controls" aria-label="Counter stations">
 <div class="station-tabs"><button id="coffeeStation" type="button" aria-expanded="false" aria-controls="stationMenu">Espresso machine</button><button id="pastryStation" type="button" aria-expanded="false" aria-controls="stationMenu">Pastry oven</button></div>
-<div id="prepStatus" class="prep-status" hidden><div><strong id="prepName"></strong><span id="prepTime"></span></div><progress id="prepProgress" aria-label="Preparation progress"></progress></div>
+<div class="machine-timers" aria-label="Machine timers">
+<div class="machine-clock" id="coffeeClock"><div><strong id="coffeeItem">Espresso</strong><span id="coffeeTime">Idle</span></div><progress id="coffeeProgress" aria-label="Espresso preparation progress" value="0" max="1"></progress></div>
+<div class="machine-clock" id="pastryClock"><div><strong id="pastryItem">Bakery</strong><span id="pastryTime">Idle</span></div><progress id="pastryProgress" aria-label="Bakery preparation progress" value="0" max="1"></progress></div>
+</div>
 <div id="stationMenu" class="station-menu" hidden><div class="station-heading"><h2 id="stationTitle"></h2><button id="closeStation" type="button">Close</button></div><p id="stationHint"></p><ul id="stationRecipes"></ul></div>
 </section><p id="feedback" tabindex="-1" role="status" aria-live="polite"></p><div id="actions" class="actions"></div></div>
 <div class="table-rail"><h2>Tables</h2><p id="queue"></p><p id="delay"></p><ol id="tables"></ol></div>
