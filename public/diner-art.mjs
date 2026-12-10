@@ -1,4 +1,4 @@
-import{WIDTH,HEIGHT,TABLES,ENTRY,BAR,walkable}from './diner-engine.mjs';
+import{WIDTH,HEIGHT,TABLES,ENTRY,BAR,PASTRY,walkable}from './diner-engine.mjs';
 const C={tile:['#e0bf80','#dcb775','#e3c384','#dfbe82'],trim:'#4b3228',wood:'#975938',light:'#c58b54'};
 const p=(x,z,y=0)=>[394+(x-z)*39,73+(x+z)*20-y];
 const poly=(points,fill,stroke='none',width=1)=>'<polygon points="'+points.map(q=>p(...q).join(',')).join(' ')+'" fill="'+fill+'" stroke="'+stroke+'" stroke-width="'+width+'" />';
@@ -43,15 +43,16 @@ export function draw(svg,room,hov){
  html+=poly([[-.5,-.5,48],[10.5,-.5,48],[10.5,-.5,54],[-.5,-.5,54]],'#ae8c5f');
  html+=poly([[-.51,-.5,0],[-.51,2.5,0],[-.51,2.5,42],[-.51,-.5,42]],'#89774d','#3a4233',1);
  for(let i=1;i<9;i+=2){html+=poly([[i,-.49,10],[i+1.59,-.49,10],[i+1.59,-.49,42],[i,-.49,42]],'#6c8877','#423c2e',2);html+=poly([[i+.75,-.48,10],[i+.84,-.48,10],[i+.84,-.48,42],[i+.75,-.48,42]],'#c9aa72');}
- html+=tile(ENTRY[0],ENTRY[1],'#746b48')+tile(BAR[0],BAR[1],'#aa895c');
+ html+=tile(ENTRY[0],ENTRY[1],'#746b48')+tile(BAR[0],BAR[1],'#aa895c')+tile(PASTRY[0],PASTRY[1],'#bb9060');
  if(hov)html+=tile(hov[0],hov[1],'#f9e7bd','#606e45');
  const sprites=[];
  for(const t of room.tables)sprites.push([t.x+t.z,table(t)]);
- const waiting=room.tables.some(t=>t.phase==='empty');
+ const waiting=room.shift?room.queue.length>0:room.tables.some(t=>t.phase==='empty');
  if(waiting&&!room.people.you.greeting)sprites.push([7,person(.65,6.37,{body:'#7c5141',hair:'#332420',skin:'#c68252'})]);
  sprites.push([5,box(.05,1.63,.9,.8,'#697451',29,'#405039')], [9,box(8,1,1.7,.65,'#546357',23,'#37463a')]);
  let counter=box(3.4,7,4.45,.95,'#bb7b4b',38,'#8e5538')+box(2.5,7,.72,.62,'#596d5c',62,'#2c483c',38)+box(3.7,7,.8,.43,'#e1bd7a',44,'#776443',37);
  counter+=sign(3.12,6.95,69,'Coffee','#415944');
+ counter+=box(5,7,.65,.65,'#e7ad77',51,'#a9704a',39)+sign(5,7,72,'Pastries','#765038');
  sprites.push([10.4,counter]);
  for(const [role,state]of Object.entries(room.people)){
   const [x,z]=state.point; const is=role==='you';

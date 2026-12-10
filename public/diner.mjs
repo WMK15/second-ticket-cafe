@@ -1,31 +1,80 @@
-import{makeRoom,jobs,path,walkable,near,perform,taskPicker}from './diner-engine.mjs';
+import{makeRoom,jobs,path,walkable,near,perform,taskPicker,advance}from './diner-engine.mjs';
+import{MENU,SHIFTS}from './diner-menu.mjs';
 import{draw}from './diner-art.mjs';
 const by=id=>document.getElementById(id),floor=by('floor');
-let room=makeRoom(),started=false,blocked={you:false,waiter:false},hasLive=false,enabled=false,code='',turn=0,clock=0,hover=null,end=false,endSeconds=null;
+let room=makeRoom(),started=false,blocked={you:false,waiter:false},hasLive=false,enabled=false,code='',turn=0,clock=0,hover=null,end=false;
 const wait=ms=>new Promise(r=>setTimeout(r,ms));
 const msg=t=>by('feedback').textContent=t;
 const bot=t=>by('waiterLog').textContent=t;
-const safeKinds=['order','brew','serve'];
+const KEY='second-ticket-save-v1';
+let progress={unlocked:0,best:{},checkpoint:null,sound:false};
+try{const saved=JSON.parse(localStorage.getItem(KEY)||'null');if(saved&&Number.isInteger(saved.unlocked)&&saved.unlocked>=0&&saved.unlocked<SHIFTS.length)progress={...progress,...saved};}catch{}
+let audio;
+function save(){try{localStorage.setItem(KEY,JSON.stringify(progress));}catch{}}
+function tone(notes){
+ if(!progress.sound||!audio)return;
+ for(const [i,n]of notes.entries()){
+  const osc=audio.createOscillator(),gain=audio.createGain(),at=audio.currentTime+.09*i;
+  osc.type='sine';osc.frequency.value=n;gain.gain.setValueAtTime(.045,at);gain.gain.exponentialRampToValueAtTime(.001,at+.16);osc.connect(gain).connect(audio.destination);osc.start(at);osc.stop(at+.18);
+ }
+}
+const shiftPick=by('shiftPick');
+function menu(next=progress.unlocked){
+ shiftPick.replaceChildren(...SHIFTS.map((s,i)=>{
+  const o=document.createElement('option');o.value=i;o.textContent=(i+1)+'. '+s.name+(i>progress.unlocked?' (locked)':'');o.disabled=i>progress.unlocked;return o;
+ }));
+ shiftPick.value=next;
+ by('resume').hidden=!progress.checkpoint;
+ const result=progress.best[next];
+ by('records').textContent=result?'Best on this browser: £'+result.earnings+' in '+fmt(result.elapsed):'Earn £'+SHIFTS[next].target+' to clear this shift.';
+}
+shiftPick.addEventListener('change',()=>{menu(Number(shiftPick.value));by('start').textContent='Start shift';});
+function finish(){
+ end=true;turn++;blocked={you:false,waiter:false};
+ const {earnings,shiftIndex,shift,elapsed}=room, passed=earnings>=shift.target;
+ if(passed){
+  if(shiftIndex<SHIFTS.length-1)progress.unlocked=Math.max(progress.unlocked,shiftIndex+1);
+  const prev=progress.best[shiftIndex];if(!prev||earnings>prev.earnings||earnings===prev.earnings&&elapsed<prev.elapsed)progress.best[shiftIndex]={earnings,elapsed};
+ }
+ progress.checkpoint=null;save();
+ by('overlayTitle').textContent=passed?(shiftIndex===SHIFTS.length-1?'All six shifts cleared':'Shift cleared'):'Try this shift again';
+ by('overlayText').textContent='£'+earnings+' earned / £'+shift.target+' target. '+room.served+' served, '+room.lost+' walked out'+(room.next<shift.orders.length?' before closing':'')+'.';
+ menu(passed?Math.min(SHIFTS.length-1,shiftIndex+1):shiftIndex);
+ by('start').textContent=passed&&shiftIndex<SHIFTS.length-1?'Start next shift':'Start shift';
+ by('startOverlay').hidden=false;
+ tone(passed?[440,554,659]:[330,220]);
+}
+function checkpoint(){if(started&&!end){progress.checkpoint=room;save();}}
+
 const verb=(job)=>({order:'Taking an order',brew:'Making a drink',serve:'Serving a drink'})[job.kind];
 function fmt(sec){return Math.floor(sec/60)+':'+String(sec%60).padStart(2,'0')}
 function updater(){
- if(started&&!end)by('timer').textContent=fmt(Math.floor((performance.now()-clock)/1000));
+ if(!started||end)return;
+ const last=room.elapsed;
+ advance(room,Math.floor((performance.now()-clock)/1000));
+ if(room.closed){finish();render();return;}
+ if(last!==room.elapsed){render();if(room.elapsed%3===0)checkpoint();}
 }
-setInterval(updater,250);
+setInterval(updater,200);
 function render(){
  draw(floor,room,hover);
- by('shift').textContent=end?'Shift complete':started?'Open for service':'Before opening';
- by('total').textContent=room.served+' of '+room.tables.length+' guests served';
- by('held').textContent=room.people.you.drink?'Carrying: '+room.tables.find(t=>t.id===room.people.you.drink).drink:room.people.you.greeting?'Guest with you':'';
- const choices=by('actions');choices.replaceChildren();
- if(started&&!end)for(const job of jobs(room,'you')){
+ by('shift').textContent=started?(room.shiftIndex+1)+'. '+room.shift.name:'Before opening';
+ by('timer').textContent=started?fmt(Math.max(0,room.shift.seconds-room.elapsed))+' left':'0:00';
+ by('total').textContent=started?'£'+room.earnings+' of £'+room.shift.target+' / '+room.served+' served':'No orders served';
+ by('queue').textContent=started?room.queue.length+' at the door'+(room.lost?' / '+room.lost+' walked out':''):'Doors closed';
+ by('held').textContent=room.people.you.drink?'Carrying: '+MENU[room.tables.find(t=>t.id===room.people.you.drink).ticket.items[room.people.you.item].id].name:room.people.you.greeting?'Guest with you':'';
+ const choices=by('actions'), available=started&&!end?jobs(room,'you'):[];
+ const key=JSON.stringify([blocked.you,available.map(j=>[j.id,j.label,near(room.people.you.point,j.spot)])]);
+ if(choices.dataset.key!==key){choices.dataset.key=key;choices.replaceChildren();
+ for(const job of available){
   const b=document.createElement('button');b.type='button';b.textContent=job.label;b.dataset.near=String(near(room.people.you.point,job.spot));
   b.disabled=blocked.you;b.addEventListener('click',()=>go('you',job.spot,job.id));choices.append(b);
- }
+ }}
  by('tables').replaceChildren(...room.tables.map(t=>{
   const l=document.createElement('li'),b=document.createElement('b'),s=document.createElement('span');
-  b.textContent='Table '+t.id+' / '+t.name;
-  s.textContent=({empty:'Open',seated:'Ready to order',ordered:t.drink,carried:'On the way',served:'Served'})[t.phase];
+  b.textContent=t.phase==='empty'?t.name:t.guest;
+  s.textContent=({empty:'Free',seated:'Ready to order',ordered:t.ticket?.items.filter(i=>i.phase!=='served').map(i=>MENU[i.id].name).join(' + '),served:'Paid'})[t.phase];
+  if(t.ticket&&t.phase!=='served')s.textContent+=' ('+Math.max(0,t.ticket.deadline-room.elapsed)+'s)';
   if(t.phase==='served')s.className='served';
   l.append(b,s);return l;
  }));
@@ -45,13 +94,16 @@ async function go(role,point,job,isReserved=false){
   actor.point=step;draw(floor,room,hover);
  }
  if(job){
-  if(role==='waiter')await wait(320);else if(job.startsWith('brew'))await wait(480);
+  const action=jobs(room,role).find(j=>j.id===job);
+  if(action?.duration){(role==='you'?msg:bot)(action.label+'…');await wait(action.duration);}
+  else if(role==='waiter')await wait(250);
   if(serial!==turn)return;
   const result=perform(room,role,job);
-  (role==='you'?msg:bot)(result||'Someone else handled this job.');
+  (role==='you'?msg:bot)(result||'That ticket is no longer available.');
+  if(result)tone(job.startsWith('serve')?[523,659]:[392]);
  }
  blocked[role]=false;
- if(room.served===room.tables.length){end=true;endSeconds=Math.floor((performance.now()-clock)/1000);by('timer').textContent=fmt(endSeconds);msg('All three guests were served. The café is closed.');}
+ if(room.closed)finish();else if(job)checkpoint();
  render();
 }
 async function callWaiter(priority){
@@ -63,7 +115,7 @@ async function callWaiter(priority){
  let chosen=null,origin='House waiter';
  if(enabled){
   try{
-   const res=await fetch('./api/waiter',{method:'POST',headers:{'content-type':'application/json','x-demo-code':code},body:JSON.stringify({priority,options:eligible.map(({id,kind,label})=>({id,kind,label}))}),signal:AbortSignal.timeout(22000)});
+   const res=await fetch('./api/waiter',{method:'POST',headers:{'content-type':'application/json','x-demo-code':code},body:JSON.stringify({priority,options:eligible.slice(0,8).map(({id,kind,label})=>({id,kind,label}))}),signal:AbortSignal.timeout(22000)});
    const data=await res.json();
    if(!res.ok)throw Error();
    chosen=eligible.find(v=>v.id===data.job);
@@ -83,10 +135,15 @@ async function callWaiter(priority){
  bot(origin+': '+verb(chosen)+'.');
  await go('waiter',chosen.spot,chosen.id,true);
 }
-function begin(){
- turn++;room=makeRoom();started=true;end=false;endSeconds=null;hover=null;clock=performance.now();blocked={you:false,waiter:false};
- by('startOverlay').hidden=true;by('timer').textContent='0:00';
- msg('Greet the guest at the door to seat them.');bot(enabled?'Live waiter ready.':'House waiter ready.');render();
+function begin(index,resume=false){
+ turn++;room=resume?structuredClone(progress.checkpoint):makeRoom(index);started=true;end=false;hover=null;clock=performance.now()-room.elapsed*1000;blocked={you:false,waiter:false};
+ by('startOverlay').hidden=true;
+ msg(resume?'Back on the floor.':'Greet the first guest at the door.');bot(enabled?'Live waiter ready.':'Pat is ready.');checkpoint();render();
+}
+function showMenu(){
+ checkpoint();turn++;started=false;end=false;room=makeRoom();hover=null;blocked={you:false,waiter:false};
+ by('overlayTitle').textContent='Open the café';by('overlayText').textContent='Seat guests, take their orders and serve before they walk out. Make coffee at the bar and pick up food at the pastry station.';
+ by('start').textContent='Start shift';menu();by('startOverlay').hidden=false;render();
 }
 floor.addEventListener('click',e=>{
  const loc=e.target.closest('[data-x][data-z]');if(!loc)return;
@@ -100,8 +157,14 @@ window.addEventListener('keydown',ev=>{
  if(dir){ev.preventDefault();const pt=room.people.you.point.map((v,i)=>v+dir[i]);if(walkable(...pt))go('you',pt);return}
  if(ev.key==='Enter'){const j=jobs(room,'you').find(x=>near(x.spot,room.people.you.point));if(j){ev.preventDefault();go('you',j.spot,j.id)}}
 });
-by('start').addEventListener('click',()=>{begin();by('feedback').setAttribute('tabindex','-1');by('feedback').focus({preventScroll:true});});
-by('restart').addEventListener('click',begin);
+by('start').addEventListener('click',()=>{begin(Number(shiftPick.value));by('feedback').setAttribute('tabindex','-1');by('feedback').focus({preventScroll:true});});
+by('restart').addEventListener('click',showMenu);
+by('resume').addEventListener('click',()=>{if(progress.checkpoint)begin(progress.checkpoint.shiftIndex,true)});
+function soundLabel(){by('sound').textContent=progress.sound?'Sound on':'Sound off';by('sound').setAttribute('aria-pressed',String(progress.sound));}
+by('sound').addEventListener('click',()=>{
+ try{if(!audio)audio=new AudioContext();audio.resume().catch(()=>{});progress.sound=!progress.sound;soundLabel();save();tone([440,554]);}catch{}
+});
+menu();soundLabel();
 by('waiterOrder').addEventListener('click',()=>callWaiter('orders'));
 by('waiterDrink').addEventListener('click',()=>callWaiter('drinks'));
 by('unlockForm').addEventListener('submit',e=>{e.preventDefault();code=by('presenter').value;by('presenter').value='';if(code){enabled=true;bot('Live waiter ready.');render()}});

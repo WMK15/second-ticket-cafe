@@ -1,12 +1,12 @@
 # Second Ticket
 
-A silent isometric diner built for Let's Make Computers Fun. Open the café, move between the door, tables and coffee counter, and seat, take orders from, and serve all three guests. Pat, the second waiter, can take orders or help with drinks. The game validates every action against the room state; neither a model nor a task can serve a drink a waiter isn't carrying.
+A silent isometric diner built for Let's Make Computers Fun. Open the café, move between the door, tables and coffee counter, and run six progressively busier shifts. Seat customers, take orders, prepare coffee and pastries at separate stations, and make a full delivery before their patience runs out. A shift clears when its takings reach the target. Pat can take orders, prepare items or run plates. Every action is validated against the current room state.
 
 Play: https://second-ticket-cafe.vercel.app/
 
 ## Run and test
 
-Node 22. Run `npm install` then `npm test` and `npm start`. Click the floor or use WASD/arrow keys; the action rail can walk you to a legal task. The earlier counter prototype is preserved at `/counter.html`.
+Node 22. Run `npm install` then `npm test` and `npm start`. Click the floor or use WASD/arrow keys; the action rail can walk you to a legal task. Shift unlocks, personal bests and resumable checkpoints are saved in the current browser. They do not sync to Notion, and there is no shared leaderboard. Menu and shift settings live in `public/diner-menu.mjs`. Sound is opt-in. The earlier counter prototype is preserved at `/counter.html`.
 
 ## Live waiter and sponsor setup
 
@@ -16,4 +16,4 @@ Public visitors can play using the built-in house waiter without credentials. A 
 - Trigger.dev: deploy `diner-waiter` with `npx trigger.dev@4.9.6 deploy --config sponsor/trigger/trigger.config.ts --env prod`. Set `OPENAI_API_KEY` in that Trigger.dev environment, and `TRIGGER_SECRET_KEY` in Vercel. When Trigger.dev does not have a model key, the live task uses the deterministic policy, and the UI labels it as Trigger.dev rather than OpenAI. Development worker: `npx trigger.dev@4.9.6 dev --config sponsor/trigger/trigger.config.ts`.
 - exe.dev: `npm start` on an authorised VM, proxy port 8000; configure the same server-side variables and access limits. No external hardware, asset APIs or CDN are used.
 
-A Trigger.dev development test completed and returned the expected order using its non-AI policy. The production deployment was blocked by card verification despite redeemed credit. Live provider calls from the browser are not verified. Do not claim an OpenAI or production sponsor run unless you can see it finish.
+A Trigger.dev development test completed and returned the expected order using its non-AI policy. The production deployment was blocked by card verification despite redeemed credit. The campaign works without a provider; use the protected presenter mode to test a live provider separately. Do not claim an OpenAI or production sponsor run unless you can see it finish.
