@@ -28,6 +28,12 @@ Vercel would start the [`diner-waiter` task](sponsor/trigger/tasks/diner-waiter.
 
 The task source and its five-table snapshot are tested locally. The live game does **not** send these snapshots. The server handoff, applied-run check and production task still need a live integration test once production deployment is available. The earlier `cafe-amendment` task belongs to the preserved counter prototype, not the current waiter flow.
 
+### How we planned to use exe.dev
+
+exe.dev was our alternative to Vercel for hosting a playable build. We planned to run the existing Node server (`npm start`) on a VM, then use exe.dev's HTTPS proxy to expose port `8000` as a public demo link. The VM would serve the game, guide, demo video and API from the same address. Any provider credentials would stay on the server.
+
+exe.dev would host the app; Trigger.dev would run the dispatch job that chooses what a waiter does next. They were separate roles, and neither was required for the public build. We couldn't create the VM, so the exe.dev version was never deployed or tested.
+
 ## Audio credits
 
 The game opens muted. Enable Sound to play the soundtrack during a shift.
