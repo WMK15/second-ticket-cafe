@@ -1,12 +1,14 @@
 # Second Ticket
 
-A silent isometric diner built for Let's Make Computers Fun. Open the café, move between the door, tables and coffee counter, and run six progressively busier shifts. Seat customers, take orders, prepare coffee and pastries at separate stations, and make a full delivery before their patience runs out. A shift clears when its takings reach the target. Pat can take orders, prepare items or run plates. Every action is validated against the current room state.
+A walkable isometric café built for Let's Make Computers Fun. You're the barista. Pat and Sam seat dine-in guests, take takeaway and table orders, and bring the tickets to you. Make the order at the right stations, then call a waiter to collect it.
+
+Six shifts add faster arrivals, impatient guests, additional courses and competition between takeaway and dine-in tickets. Staff choose jobs by remaining prep and delivery time, take alternate routes when possible, and wait if the pickup pass is blocked. The optional, protected AI dispatch can rank competing waiter jobs, but can't change the physical simulation or override a pickup. The public game runs without a model.
 
 Play: https://second-ticket-cafe.vercel.app/
 
 ## Run and test
 
-Node 22. Run `npm install` then `npm test` and `npm start`. Click the floor or use WASD/arrow keys; the action rail can walk you to a legal task. Shift unlocks, personal bests and resumable checkpoints are saved in the current browser. They do not sync to Notion, and there is no shared leaderboard. Menu and shift settings live in `public/diner-menu.mjs`. Sound is opt-in. The earlier counter prototype is preserved at `/counter.html`.
+Node 22. Run `npm install` then `npm test` and `npm start`. Click the floor or use WASD/arrow keys; a ticket's Make button takes you to the right station. Shift unlocks, personal bests and resumable checkpoints are saved in the current browser. They do not sync to Notion, and there is no shared leaderboard. Menu and shift settings live in `public/diner-menu.mjs`. Sound is opt-in. The earlier counter prototype is preserved at `/counter.html`.
 
 ## Live waiter and sponsor setup
 

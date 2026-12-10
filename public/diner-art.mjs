@@ -47,8 +47,12 @@ export function draw(svg,room,hov){
  if(hov)html+=tile(hov[0],hov[1],'#f9e7bd','#606e45');
  const sprites=[];
  for(const t of room.tables)sprites.push([t.x+t.z,table(t)]);
- const waiting=room.shift?room.queue.length>0:room.tables.some(t=>t.phase==='empty');
- if(waiting&&!room.people.you.greeting)sprites.push([7,person(.65,6.37,{body:'#7c5141',hair:'#332420',skin:'#c68252'})]);
+ const waiting=room.guests?room.guests.some(g=>g.state==='waiting'&&!g.takeaway):room.shift?room.queue.length>0:room.tables.some(t=>t.phase==='empty');
+ if(room.guests){
+  const line=room.guests.filter(g=>g.state==='waiting'||g.state==='seating');
+  line.filter(g=>!g.takeaway).slice(0,3).forEach((g,i)=>sprites.push([7+i*.15,person(.65-i*.32,6.34+i*.38,{body:['#7c5141','#945e72','#49705c'][i],hair:'#332420',skin:'#c68252'})]));
+  line.filter(g=>g.takeaway).slice(0,3).forEach((g,i)=>sprites.push([5+i*.15,person(-.3-i*.3,4.95+i*.35,{body:['#6b568a','#a97a4d','#4c727c'][i],hair:'#31282a',skin:'#ba8a65'})]));
+ }else if(waiting&&!room.people.you.greeting)sprites.push([7,person(.65,6.37,{body:'#7c5141',hair:'#332420',skin:'#c68252'})]);
  sprites.push([5,box(.05,1.63,.9,.8,'#697451',29,'#405039')], [9,box(8,1,1.7,.65,'#546357',23,'#37463a')]);
  let counter=box(3.4,7,4.45,.95,'#bb7b4b',38,'#8e5538')+box(2.5,7,.72,.62,'#596d5c',62,'#2c483c',38)+box(3.7,7,.8,.43,'#e1bd7a',44,'#776443',37);
  counter+=sign(3.12,6.95,69,'Coffee','#415944');
@@ -56,10 +60,11 @@ export function draw(svg,room,hov){
  sprites.push([10.4,counter]);
  for(const [role,state]of Object.entries(room.people)){
   const [x,z]=state.point; const is=role==='you';
-  sprites.push([x+z+.45,person(x,z,{body:is?'#deb267':'#5e9b7b',apron:is?'#563627':'#30564a',hair:is?'#3a2a22':'#281d1a',skin:is?'#c58a63':'#a97658',label:is?'YOU':'PAT',labelBg:is?'#edc984':'#9bd4b2',cup:!!state.drink})]);
+  sprites.push([x+z+.45,person(x,z,{body:is?'#deb267':'#5e9b7b',apron:is?'#563627':'#30564a',hair:is?'#3a2a22':'#281d1a',skin:is?'#c58a63':'#a97658',label:is?'YOU':(state.name||'PAT').toUpperCase(),labelBg:is?'#edc984':'#9bd4b2',cup:!!state.drink})]);
  }
  html+=sprites.sort((a,b)=>a[0]-b[0]).map(x=>x[1]).join('');
  html+=sign(1,6,51,'Door','#655237');
+ if(room.guests)html+=sign(.15,5,49,'Takeaway','#51435d')+sign(4.35,7,53,'Pickup','#70543c');
  for(let z=0;z<HEIGHT;z++)for(let x=0;x<WIDTH;x++)if(walkable(x,z))html+=tile(x,z,'transparent','none','class="floor-cell" data-x="'+x+'" data-z="'+z+'"');
  svg.innerHTML=html;
 }

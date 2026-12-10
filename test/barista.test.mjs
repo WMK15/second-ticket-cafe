@@ -1,0 +1,52 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {shiftRoom,step,ticketList,startPrep,startWalk,callPickup,dispatchOptions,PASS} from '../public/diner-service.mjs';
+import {validJobs} from '../lib/waiter.mjs';
+function through(room,target){for(let t=room.elapsed+.14;t<=target;t+=.14)step(room,t);}
+test('two autonomous waiters can clear every shift, including timed and extra orders',()=>{
+ for(let i=0;i<6;i++){
+  const r=shiftRoom(i);let extra=false,takeaway=false,timed=false;
+  for(let t=.14;t<r.shift.seconds+1&&!r.closed;t+=.14){
+   step(r,t);
+   assert.equal(new Set(Object.values(r.people).map(x=>x.point.join(','))).size,3);
+   for(const g of ticketList(r)){
+    extra||=g.course>0;takeaway||=g.takeaway;timed||=g.timed;
+    if(g.state==='ready'){callPickup(r,g.id);continue;}
+    const n=g.items.findIndex(x=>x.state==='new');
+    if(n>=0&&!r.playerJob)startPrep(r,g.id,n);
+   }
+  }
+  assert.ok(r.closed);
+  assert.ok(r.earned>=r.shift.target,JSON.stringify({shift:i,earned:r.earned,expected:r.shift.target,guests:r.guests.map(g=>[g.name,g.state,g.course]),staff:r.people}));
+  assert.equal(r.lost,0);
+  assert.ok(takeaway);
+  if(i>0)assert.ok(extra&&timed);
+ }
+});
+test('the player prepares a full ticket, calls pickup, and can cause and clear a real aisle delay',()=>{
+ const r=shiftRoom(0);through(r,7);const [g]=ticketList(r);
+ assert.equal(g.name,'Nora');assert.equal(g.state,'ticket');
+ assert.equal(r.tables[0].guest,'Nora');
+ assert.equal(callPickup(r,g.id),false);
+ assert.ok(startPrep(r,g.id,0));through(r,12);
+ assert.equal(g.state,'ready');
+ through(r,14);assert.equal(r.earned,0);
+ assert.ok(startWalk(r,PASS));through(r,17);
+ assert.ok(callPickup(r,g.id));assert.equal(callPickup(r,g.id),false);through(r,20);
+ assert.equal(r.earned,0);assert.ok(r.delays>0);
+ assert.ok(startWalk(r,[4,5]));through(r,27);
+ assert.equal(r.earned,4);
+});
+test('a neglected order expires, releases its table, and never generates earnings',()=>{
+ const r=shiftRoom(1);through(r,70);
+ const g=r.guests[0];assert.equal(g.state,'gone');
+ assert.equal(r.earned,0);assert.ok(r.lost>0);
+ assert.equal(startPrep(r,g.id,0),false);
+});
+test('competing queued tickets are ranked by remaining slack, with validated model options',()=>{
+ const r=shiftRoom(1);r.rankUntil=40;through(r,35);
+ const actions=dispatchOptions(r);
+ assert.ok(actions.length>=2);
+ assert.equal(actions[0].label.startsWith('Remy takeaway'),true);
+ assert.ok(validJobs({priority:'orders',options:actions}));
+});

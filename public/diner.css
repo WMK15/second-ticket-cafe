@@ -5,3 +5,4 @@
 .start-overlay select:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
 .opening{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}.opening button:not(.primary){background:#33483b;border:1px solid #708071;padding:8px 14px}.opening button[hidden]{display:none}#records{font-size:.85rem;margin-bottom:0}
 .table-rail li span{text-align:right}#queue{color:var(--gold)}
+.ticket{border:1px solid #637164;background:#1f2c24;padding:8px 10px}.ticket[data-urgent=true]{border-left:3px solid #edc984}.ticket h3{font-size:.96rem;margin:0 0 2px;display:flex;justify-content:space-between;gap:8px}.ticket h3 span{font:600 .79rem/1.6 ui-monospace,monospace;color:var(--gold)}.ticket p{margin:0 0 5px}.ticket button{display:block;width:100%;margin-top:3px}.waiter-rail ul{list-style:none;padding:0;margin:0;font-size:.88rem;color:var(--muted)}#dispatchSource{margin-top:5px}#dispatchSource:empty,#delay:empty{display:none}

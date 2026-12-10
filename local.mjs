@@ -2,7 +2,7 @@ import http from 'node:http';
 import {readFile} from 'node:fs/promises';
 import {waiterRequest} from './lib/waiter.mjs';
 import {status,amend} from './lib/service.mjs';
-const files={'/':'index.html','/diner.css':'diner.css','/diner.mjs':'diner.mjs','/diner-engine.mjs':'diner-engine.mjs','/diner-menu.mjs':'diner-menu.mjs','/diner-art.mjs':'diner-art.mjs','/counter':'counter.html','/counter.html':'counter.html','/styles.css':'styles.css','/game.mjs':'game.mjs','/rules.mjs':'rules.mjs'};
+const files={'/':'index.html','/diner.css':'diner.css','/diner.mjs':'diner.mjs','/diner-engine.mjs':'diner-engine.mjs','/diner-menu.mjs':'diner-menu.mjs','/barista.mjs':'barista.mjs','/diner-service.mjs':'diner-service.mjs','/diner-art.mjs':'diner-art.mjs','/counter':'counter.html','/counter.html':'counter.html','/styles.css':'styles.css','/game.mjs':'game.mjs','/rules.mjs':'rules.mjs'};
 function send(res,r){res.writeHead(r.status,Object.fromEntries(r.headers));return r.text().then(s=>res.end(s));}
 http.createServer(async(req,res)=>{
  const url=new URL(req.url,'http://localhost');
