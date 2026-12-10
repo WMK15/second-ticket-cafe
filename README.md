@@ -1,10 +1,13 @@
 # Second Ticket
 
+[![Watch the 34-second Second Ticket gameplay demo](public/demo-poster.webp)](https://second-ticket-cafe.vercel.app/demo.html)
+
+[Watch the gameplay demo](https://second-ticket-cafe.vercel.app/demo.html) | [Play Second Ticket](https://second-ticket-cafe.vercel.app/)
+
 A walkable isometric café built for Let's Make Computers Fun. You're the barista. Pat and Sam seat dine-in guests, take takeaway and table orders, and bring the tickets to you. Make the order at the right stations, then call a waiter to collect it.
 
 Six shifts add faster arrivals, impatient guests, additional courses and competition between takeaway and dine-in tickets. Staff choose jobs by remaining prep and delivery time, take alternate routes when possible, and wait if the pickup pass is blocked. The optional, protected AI dispatch can rank competing waiter jobs, but can't change the physical simulation or override a pickup. The public game runs without a model.
 
-Play: https://second-ticket-cafe.vercel.app/
 
 ## Run and test
 

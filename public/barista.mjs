@@ -89,7 +89,23 @@ for(const type of ['playing','pause','error'])music.addEventListener(type,()=>{
 });
 sound.setEnabled(data.sound);
 sound.setVisible(!document.hidden);
-document.addEventListener('visibilitychange',()=>sound.setVisible(!document.hidden));
+const demo=$('demoDialog'),demoPlayer=$('demoPlayer');
+let demoOpenedAt=null;
+document.addEventListener('visibilitychange',()=>sound.setVisible(!document.hidden&&!demo.open));
+$('openDemo').onclick=()=>{
+ if(demo.open)return;
+ demoOpenedAt=performance.now();
+ sound.setVisible(false);demoPlayer.muted=!data.sound;demo.showModal();
+ demoPlayer.play().catch(()=>{});
+};
+$('closeDemo').onclick=()=>demo.close();
+demo.addEventListener('close',()=>{
+ demoPlayer.pause();
+ if(playing&&demoOpenedAt!==null)clock+=performance.now()-demoOpenedAt;
+ demoOpenedAt=null;sound.setVisible(!document.hidden);
+ $('openDemo').focus({preventScroll:true});
+});
+demo.addEventListener('click',e=>{if(e.target===demo)demo.close();});
 let selectedShift=0,focusShift=0;
 const shifts=$('shiftOptions'),shiftToggle=$('shiftToggle');
 function picker(selected=data.unlocked){
@@ -268,7 +284,7 @@ async function rank(){
 }
 let lastSecond=-1;
 setInterval(()=>{
- if(!playing)return;
+ if(!playing||demoOpenedAt!==null)return;
  rank();const before=room.lastStep,audioBefore=audioState(room);step(room,(performance.now()-clock)/1000);
  for(const cue of serviceCues(audioBefore,audioState(room)))sound.cue(cue);
  if(room.closed){finish();return;}
