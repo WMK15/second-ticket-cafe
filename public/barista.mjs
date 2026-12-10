@@ -2,6 +2,7 @@ import {cafeSound,serviceCues,audioState} from './cafe-sound.mjs';
 import {draw} from './diner-art.mjs';
 import {MENU,SHIFTS} from './diner-menu.mjs';
 import {shiftRoom,step,ticketList,startPrep,startWalk,callPickup,dispatchOptions,useDispatch,STATIONS,prepOptions,prepClock,restoreCounter,behindCounter} from './diner-service.mjs';
+import {blendPoint,patience} from './diner-visual.mjs';
 const $=id=>document.getElementById(id),floor=$('floor');
 const KEY='second-ticket-barista-v1';
 let data={unlocked:0,best:{},room:null,sound:false};
@@ -11,6 +12,70 @@ let selectedStation=null,lastStation='',room=shiftRoom(0),playing=false,clock=0,
 const sec=n=>Math.max(0,Math.ceil(n)),fmt=n=>Math.floor(n/60)+':'+String(n%60).padStart(2,'0');
 const node=(tag,text)=>{const el=document.createElement(tag);el.textContent=text;return el;};
 const button=(text,fn)=>{const b=node('button',text);b.type='button';b.onclick=fn;return b;};
+const SVG='http://www.w3.org/2000/svg';
+const ART={
+ espresso:'M4 8h12v5a4 4 0 0 1-4 4H8a4 4 0 0 1-4-4Zm12 1h2a2 2 0 1 1 0 4h-2M3 21h16M8 3v2m4-2v2',
+ latte:'M4 8h12v6a4 4 0 0 1-4 4H8a4 4 0 0 1-4-4Zm12 1h2a2 2 0 1 1 0 4h-2M3 21h16m-13-9c2-3 4 3 8 0M8 3v2m4-2v2',
+ iced:'M6 6h13l-2 15H8Zm1 5h11M11 6l2-4h4m-7 13 1 1m3-3 1 1',
+ croissant:'M3 15C3 8 8 5 12 5s9 3 9 10l-4 3-3-3h-4l-3 3Zm6-9-2 6m8-6 2 6m-7-1h4',
+ bun:'M4 13c0-5 4-8 9-8 4 0 7 3 7 7 0 5-4 8-9 8-4 0-7-2-7-7Zm4 0c0-3 3-5 5-5 3 0 4 2 4 4 0 3-3 5-5 5s-3-2-3-3c0-2 2-3 3-3'
+};
+function icon(id){
+ const svg=document.createElementNS(SVG,'svg'),path=document.createElementNS(SVG,'path');
+ svg.setAttribute('viewBox','0 0 24 24');svg.setAttribute('aria-hidden','true');svg.setAttribute('class','recipe-icon');
+ path.setAttribute('d',ART[id]||ART.espresso);svg.append(path);return svg;
+}
+function dish(id,text=MENU[id].name,tag='span'){const el=node(tag,text);el.className='dish';el.prepend(icon(id));return el;}
+function paintPatience(){
+ for(const g of room.guests){
+  const look=patience(room,g),meter=$('due'+g.id);
+  if(meter&&look){
+   meter.value=look.value;meter.dataset.tone=look.tone;meter.setAttribute('aria-valuetext',look.description);
+  }
+  const group=g.table&&floor.querySelector('[data-table-patience="'+g.table+'"]');
+  if(group&&look){group.dataset.tone=look.tone;group.lastElementChild.setAttribute('width',36*look.value);}
+ }
+}
+const eased=new Map();
+let sceneActors=new Map();
+const reduced=matchMedia('(prefers-reduced-motion: reduce)');
+function shown(a,now){return blendPoint(a.from,a.to,reduced.matches?1:(now-a.at)/130);}
+function frame(now){
+ for(const [role,a] of eased){
+  const el=sceneActors.get(role);
+  if(el&&a.from!==a.to){
+   const pos=shown(a,now);el.setAttribute('transform','translate('+project(...pos).join(',')+')');
+   if(now-a.at>=130||reduced.matches)a.from=a.to;
+  }
+ }
+ requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+function paintRoom(){
+ const now=performance.now();
+ const order=Object.entries(room.people).map(([role,a])=>{
+  const next=a.point;let state=eased.get(role);
+  if(!state||state.generation!==generation){state={from:next,to:next,at:now,generation};eased.set(role,state);}
+  else if(state.to[0]!==next[0]||state.to[1]!==next[1]){
+   state.from=shown(state,now);state.to=next;state.at=now;
+  }
+  const depth=role==='you'||next[1]>=7?19+next[0]*.01:next[0]+next[1]+.45;
+  return {role,drink:!!a.drink,depth};
+ });
+ // Repaint static scenery only when guests, occlusion or held items change.
+ const sorted=[...order,...[5,5,7,9,9,9,12,18].map(depth=>({role:'layer'+depth,depth}))].sort((a,b)=>a.depth-b.depth);
+ const visual=JSON.stringify([sorted.map(a=>[a.role,a.drink]),room.tables,room.guests.map(g=>[g.id,g.state]),cursor]);
+ if(visual!==lastVisual){
+  const positions=Object.fromEntries([...eased].map(([role,a])=>[role,shown(a,now)]));
+  draw(floor,room,cursor,positions);lastVisual=visual;
+  sceneActors=new Map([...floor.querySelectorAll('[data-sprite]')].map(e=>[e.getAttribute('data-sprite'),e]));
+ }
+ // A new shift can reuse the same static scene but must not inherit an old tween.
+ for(const [role,a] of eased)if(a.from===a.to&&sceneActors.has(role)){
+  sceneActors.get(role).setAttribute('transform','translate('+project(...a.to).join(',')+')');
+ }
+}
+
 const sound=cafeSound();
 sound.setEnabled(data.sound);
 document.addEventListener('visibilitychange',()=>sound.setVisible(!document.hidden));
@@ -69,14 +134,14 @@ function renderStations(){
  $('stationHint').textContent=active?'Finish the current item first.':options.length?'Choose what to make.':'Nothing from this station on the board yet.';
  const recipes=Object.entries(MENU).filter(([,r])=>r.station===selectedStation);
  $('stationRecipes').replaceChildren(...recipes.map(([id,recipe])=>{
-  const li=document.createElement('li'),title=node('b',recipe.name),time=node('span',(recipe.ms/1000).toFixed(1)+'s');const head=document.createElement('div');
+  const li=document.createElement('li'),title=dish(id,recipe.name,'b'),time=node('span',(recipe.ms/1000).toFixed(1)+'s');const head=document.createElement('div');
   head.append(title,time);li.append(head);
   const matching=options.filter(o=>o.item.id===id);
   if(!matching.length)li.append(node('small','Not on a ticket'));
   for(const o of matching){
    const b=button('Make '+recipe.name+' for '+o.guest.name,()=>{
     if(startPrep(room,o.guest.id,o.index)){selectedStation=null;render();$(recipe.station==='coffee'?'coffeeStation':'pastryStation').focus({preventScroll:true});}
-   });b.disabled=!!active;li.append(b);
+   });b.disabled=!!active;b.prepend(icon(id));b.classList.add('dish');li.append(b);
   }
   return li;
  }));
@@ -84,17 +149,17 @@ function renderStations(){
 function tickets(){
  const list=ticketList(room);
  const k=JSON.stringify([playing,room.playerJob?.type,room.playerJob?.id,room.playerJob?.index,list.map(g=>[g.id,g.course,g.state,g.called,g.items.map(i=>i.state)])]);
- if(k===lastTickets){for(const g of list){const t=$('due'+g.id);if(t)t.textContent=sec(g.deadline-room.elapsed)+'s';}return;}
+ if(k===lastTickets)return;
  lastTickets=k;
  $('actions').replaceChildren(...list.map((g,index)=>{
   const card=document.createElement('article');card.className='ticket';card.dataset.urgent=String(g.timed||index===0&&list.length>1);
-  const title=node('h3',g.name),due=node('span',sec(g.deadline-room.elapsed)+'s');due.id='due'+g.id;title.append(due);
+  const title=node('h3',g.name),due=document.createElement('progress');due.id='due'+g.id;due.className='patience-meter';due.max=1;due.setAttribute('aria-label',g.name+'’s patience');
   const detail=node('p',(g.takeaway?'Takeaway':'Eat in, table '+g.table)+(g.course?' / Extra order':'')+(g.timed?' / In a rush':''));
-  card.append(title,detail);
+  card.append(title,detail,due);
   if(g.state==='ticket')g.items.forEach((i,n)=>{
-   if(i.state==='done'){card.append(node('p',MENU[i.id].name+' ready'));return;}
+   if(i.state==='done'){card.append(dish(i.id,MENU[i.id].name+' ready','p'));return;}
    const active=room.playerJob?.type==='prep'&&room.playerJob?.id===g.id&&room.playerJob.index===n;
-   card.append(node('p',MENU[i.id].name+(active?' / In progress':'')));
+   card.append(dish(i.id,MENU[i.id].name+(active?' / In progress':''),'p'));
   });
   if(g.state==='ready'&&!g.called){
    const b=button('Call waiter for '+g.name,()=>{if(callPickup(room,g.id)){render();}});b.disabled=!playing;card.append(b);
@@ -104,7 +169,7 @@ function tickets(){
  }));
 }
 function render(){
- const visual=JSON.stringify([room.people,room.tables,room.guests.map(g=>[g.id,g.state]),cursor]);if(visual!==lastVisual){draw(floor,room,cursor);lastVisual=visual;}
+ paintRoom();
  $('shift').textContent=playing?(room.shiftIndex+1)+'. '+room.shift.name:room.closed?'Doors closed':'Before opening';
  $('timer').textContent=playing?fmt(sec(room.shift.seconds-room.elapsed))+' left':'';
  $('total').textContent=playing||room.closed?'£'+room.earned+' of £'+room.shift.target+' / '+room.served+' served':'';
@@ -120,7 +185,7 @@ function render(){
   const w=room.people[role],job=w.job?.task;const label={seat:'Greeting',escort:'Seating a guest',take:'Taking an order',brief:'Bringing you a ticket',collect:'Picking up an order',deliver:'Delivering'}[job]||'On standby';
   return node('li',w.name+': '+label);
  }));}
- tickets();renderStations();
+ tickets();paintPatience();renderStations();
 }
 async function rank(){
  if(!presenter||room.elapsed-lastModel<5)return;
@@ -144,16 +209,21 @@ setInterval(()=>{
  if(room.closed){finish();return;}
  if(room.lastStep!==before)render();
  const now=Math.floor(room.elapsed);if(now!==lastSecond){lastSecond=now;if(now%3===0)save();}
-},100);
+},40);
 floor.addEventListener('click',e=>{const machine=e.target.closest('[data-station]');if(machine){openStation(machine.dataset.station,true);return;}const loc=e.target.closest('[data-x][data-z]');if(loc&&playing){const spot=[Number(loc.dataset.x),Number(loc.dataset.z)];if(startWalk(room,spot)){cursor=spot;render();}}});
 window.addEventListener('keydown',e=>{
- if(!playing||e.target.closest('input,select,button,summary'))return;
+ if(e.key==='Escape'){
+   if($('settings').open){$('settings').open=false;$('settings').querySelector('summary').focus();return;}
+   if(selectedStation){$('closeStation').click();return;}
+ }
+ if(!playing||e.target.closest('input,select,button,summary,a'))return;
  const d=({arrowup:[0,-1],w:[0,-1],arrowdown:[0,1],s:[0,1],arrowleft:[-1,0],a:[-1,0],arrowright:[1,0],d:[1,0]})[e.key.toLowerCase()];
  if(d&&startWalk(room,room.people.you.point.map((v,i)=>v+d[i])))e.preventDefault();
 });
 $('coffeeStation').onclick=()=>openStation(selectedStation==='coffee'?null:'coffee');
 $('pastryStation').onclick=()=>openStation(selectedStation==='pastry'?null:'pastry');
 $('closeStation').onclick=()=>{const id=selectedStation==='coffee'?'coffeeStation':'pastryStation';openStation(null);$(id).focus({preventScroll:true});};
+document.addEventListener('pointerdown',e=>{const settings=$('settings');if(settings.open&&!settings.contains(e.target))settings.open=false;});
 $('start').onclick=()=>begin(Number($('shiftPick').value));$('resume').onclick=()=>{if(data.room)begin(data.room.shiftIndex,true);};
 $('shiftPick').onchange=()=>{picker(Number($('shiftPick').value));$('start').textContent='Start shift';};
 $('restart').onclick=menu;
