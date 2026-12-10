@@ -1,0 +1,18 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#1c2421"><title>Second Ticket</title><link rel="stylesheet" href="./diner.css"><script type="module" src="./diner.mjs"></script></head><body>
+<main class="diner">
+<header><h1>Second Ticket</h1><p id="shift">Before opening</p></header>
+<div class="service-floor">
+<section class="room" aria-label="Walkable café floor">
+<div class="room-key"><span><i class="key-dot you"></i>You</span><span><i class="key-dot waiter"></i>Waiter</span></div>
+<svg id="floor" viewBox="0 0 890 525" role="img" aria-label="Isometric café with a front door, coffee counter, three tables and two staff"></svg>
+<div id="startOverlay" class="start-overlay"><div><h2>The café is yours</h2><p>Seat three guests, take their orders and carry drinks back. You have a waiter if you need a hand.</p><button id="start" class="primary" type="button">Start shift</button></div></div>
+<p class="controls-tip">Click the floor to walk. WASD or arrow keys also work.</p>
+</section>
+<aside class="rail">
+<div class="task-rail"><h2>Service</h2><p id="feedback" role="status" aria-live="polite">Open the café to begin.</p><div id="actions" class="actions"></div><p id="held"></p></div>
+<div class="table-rail"><h2>Tables</h2><ol id="tables"></ol></div>
+<div class="waiter-rail"><h2>Waiter</h2><p id="waiterLog" role="status" aria-live="polite">Ready to help.</p>
+<div class="wait-buttons" role="group" aria-label="Give the waiter a job"><button id="waiterOrder" type="button">Take an order</button><button id="waiterDrink" type="button">Help with drinks</button></div>
+<details id="unlock" hidden><summary>Enable live AI waiter</summary><form id="unlockForm"><label for="presenter">Presenter code</label><input id="presenter" type="password" maxlength="128" required autocomplete="off"><button type="submit">Enable</button></form></details></div>
+</aside></div><footer><span id="timer">0:00</span><span id="total">0 of 3 guests served</span><button id="restart" type="button">Restart shift</button></footer>
+</main></body></html>

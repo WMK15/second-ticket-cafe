@@ -1,0 +1,20 @@
+import http from 'node:http';
+import {readFile} from 'node:fs/promises';
+import {waiterRequest} from './lib/waiter.mjs';
+import {status,amend} from './lib/service.mjs';
+const files={'/':'index.html','/diner.css':'diner.css','/diner.mjs':'diner.mjs','/diner-engine.mjs':'diner-engine.mjs','/diner-art.mjs':'diner-art.mjs','/counter':'counter.html','/styles.css':'styles.css','/game.mjs':'game.mjs','/rules.mjs':'rules.mjs'};
+function send(res,r){res.writeHead(r.status,Object.fromEntries(r.headers));return r.text().then(s=>res.end(s));}
+http.createServer(async(req,res)=>{
+ const url=new URL(req.url,'http://localhost');
+ if(req.method==='GET'&&url.pathname==='/api/status')return send(res,status());
+ if(req.method==='POST'&&['/api/amend','/api/waiter'].includes(url.pathname)){
+  const chunks=[];let bytes=0;for await(const chunk of req){bytes+=chunk.length;if(bytes>4000)return send(res,new Response('Oversize',{status:413}));chunks.push(chunk);}
+  const request=new Request(url,{method:'POST',headers:req.headers,body:Buffer.concat(chunks)});
+  return send(res,await (url.pathname==='/api/waiter'?waiterRequest(request):amend(request)));
+ }
+ const f=files[url.pathname];
+ if(!f||req.method!=='GET'){res.writeHead(404);return res.end();}
+ const mime=f.endsWith('mjs')?'text/javascript':f.endsWith('css')?'text/css':'text/html';
+ res.writeHead(200,{'Content-Type':mime+'; charset=utf-8'});
+ res.end(await readFile(new URL('./public/'+f,import.meta.url)));
+}).listen(process.env.PORT||8000,'0.0.0.0');

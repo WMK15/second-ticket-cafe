@@ -1,2 +1,19 @@
-# second-ticket-cafe
-Walkable diner game with a tool-using waiter.
+# Second Ticket
+
+A silent isometric diner built for Let's Make Computers Fun. Open the café, move between the door, tables and coffee counter, and seat, take orders from, and serve all three guests. Pat, the second waiter, can take orders or help with drinks. The game validates every action against the room state; neither a model nor a task can serve a drink a waiter isn't carrying.
+
+Play: https://second-ticket-cafe.vercel.app/
+
+## Run and test
+
+Node 22. Run `npm install` then `npm test` and `npm start`. Click the floor or use WASD/arrow keys; the action rail can walk you to a legal task. The earlier counter prototype is preserved at `/counter.html`.
+
+## Live waiter and sponsor setup
+
+Public visitors can play using the built-in house waiter without credentials. A presenter can enable an external waiter with a private code. Add `CAFE_DEMO_CODE` and one provider to Vercel Production and redeploy. Never put provider keys into public builds.
+
+- Direct OpenAI: add `OPENAI_API_KEY` on Vercel. Optionally set `OPENAI_MODEL`; default `gpt-4.1-mini`. The provider selects an ID from the current legal jobs, and the browser checks again before allowing the waiter to move.
+- Trigger.dev: deploy `diner-waiter` with `npx trigger.dev@4.9.6 deploy --config sponsor/trigger/trigger.config.ts --env prod`. Set `OPENAI_API_KEY` in that Trigger.dev environment, and `TRIGGER_SECRET_KEY` in Vercel. When Trigger.dev does not have a model key, the live task uses the deterministic policy, and the UI labels it as Trigger.dev rather than OpenAI. Development worker: `npx trigger.dev@4.9.6 dev --config sponsor/trigger/trigger.config.ts`.
+- exe.dev: `npm start` on an authorised VM, proxy port 8000; configure the same server-side variables and access limits. No external hardware, asset APIs or CDN are used.
+
+A Trigger.dev development test completed and returned the expected order using its non-AI policy. The production deployment was blocked by card verification despite redeemed credit. Live provider calls from the browser are not verified. Do not claim an OpenAI or production sponsor run unless you can see it finish.
