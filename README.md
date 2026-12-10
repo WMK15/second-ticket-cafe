@@ -1,6 +1,6 @@
 # Second Ticket
 
-[![Watch the 31-second Second Ticket gameplay demo](public/demo-poster.webp)](https://second-ticket-cafe.vercel.app/demo)
+[![Watch the 30-second Second Ticket gameplay demo showing both machines running](public/demo-poster.webp)](https://second-ticket-cafe.vercel.app/demo)
 
 [Watch the gameplay demo](https://second-ticket-cafe.vercel.app/demo) | [Play Second Ticket](https://second-ticket-cafe.vercel.app/)
 
