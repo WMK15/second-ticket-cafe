@@ -1,5 +1,5 @@
 import {cafeSound,serviceCues,audioState} from './cafe-sound.mjs';
-import {draw} from './diner-art.mjs';
+import {draw,project} from './diner-art.mjs';
 import {MENU,SHIFTS} from './diner-menu.mjs';
 import {shiftRoom,step,ticketList,startPrep,startWalk,callPickup,dispatchOptions,useDispatch,STATIONS,prepOptions,prepClock,restoreCounter,behindCounter} from './diner-service.mjs';
 import {blendPoint,patience} from './diner-visual.mjs';
@@ -110,7 +110,7 @@ function finish(){
 function openStation(station,focus=false){
  if(!playing)return;
  selectedStation=station;renderStations();
- if(focus&&station)$('closeStation').focus({preventScroll:true});
+ if(focus&&station){$('closeStation').focus({preventScroll:true});if(matchMedia('(max-width: 860px)').matches)$('stationMenu').scrollIntoView({block:'nearest'});}
 }
 function renderStations(){
  for(const [id,station] of Object.entries({coffee:'coffeeStation',pastry:'pastryStation'})){
@@ -171,7 +171,7 @@ function tickets(){
 function render(){
  paintRoom();
  $('shift').textContent=playing?(room.shiftIndex+1)+'. '+room.shift.name:room.closed?'Doors closed':'Before opening';
- $('timer').textContent=playing?fmt(sec(room.shift.seconds-room.elapsed))+' left':'';
+ const remaining=sec(room.shift.seconds-room.elapsed);$('timer').textContent=playing?fmt(remaining):'—:—';$('timer').dataset.urgent=String(playing&&remaining<=15);
  $('total').textContent=playing||room.closed?'£'+room.earned+' of £'+room.shift.target+' / '+room.served+' served':'';
  const pending=room.guests.filter(g=>['waiting','seating'].includes(g.state));
  $('queue').textContent=playing?pending.filter(g=>!g.takeaway).length+' waiting to sit / '+pending.filter(g=>g.takeaway).length+' takeaway':'Doors closed';

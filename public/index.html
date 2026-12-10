@@ -1,20 +1,20 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#1c2421"><title>Second Ticket</title><link rel="stylesheet" href="./diner.css"><script type="module" src="./barista.mjs"></script></head><body>
 <main class="diner">
 <header><h1>Second Ticket</h1><details class="settings" id="settings"><summary>Settings<svg class="chevron" viewBox="0 0 20 20" width="20" height="20" fill="none" aria-hidden="true"><path d="m5 8 5 5 5-5" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/></svg></summary><div class="settings-panel"><button id="sound" type="button" aria-pressed="false">Sound off</button><a href="./how-to-play.html">How to play</a></div></details></header>
-<div class="shift-strip"><strong id="shift">Before opening</strong><span id="timer"></span><span id="total"></span><button id="restart" type="button">Shift menu</button></div>
+<div class="shift-strip"><div class="shift-meta"><strong id="shift">Before opening</strong><span id="total"></span></div><div class="shift-clock"><span>Shift time</span><strong id="timer" role="timer">—:—</strong></div><button id="restart" type="button">Shift menu</button></div>
 <div class="service-floor">
 <section class="room" aria-label="Walkable café floor">
 <div class="room-key"><span><i class="key-dot you"></i>You</span><span><i class="key-dot waiter"></i>Waiters</span></div>
-<svg id="floor" viewBox="0 0 890 525" role="img" aria-label="Isometric café with a front door, coffee bar, pastry station, three tables and two waiters"></svg>
+<svg id="floor" viewBox="0 0 890 525" role="img" aria-label="Isometric café with an entrance opposite the counter, coffee bar, pastry station, three tables and two waiters"></svg>
 <div id="startOverlay" class="start-overlay"><div><h2 id="overlayTitle">Open the café</h2><p id="overlayText">You work behind the counter. When a ticket comes in, click a machine and choose what to make. Then call a waiter to collect it.</p><label for="shiftPick">Shift</label><div class="select-wrap"><select id="shiftPick"></select><svg class="chevron" viewBox="0 0 20 20" width="20" height="20" fill="none" aria-hidden="true"><path d="m5 8 5 5 5-5" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/></svg></div><div class="opening"><button id="start" class="primary" type="button">Start shift</button><button id="resume" type="button" hidden>Continue shift</button></div><p id="records"></p></div></div>
-<section class="counter-controls" aria-label="Counter stations">
+
+</section>
+<aside class="rail">
+<div class="task-rail"><h2>Service</h2><section class="counter-controls" aria-label="Counter stations">
 <div class="station-tabs"><button id="coffeeStation" type="button" aria-expanded="false" aria-controls="stationMenu">Espresso machine</button><button id="pastryStation" type="button" aria-expanded="false" aria-controls="stationMenu">Pastry oven</button></div>
 <div id="prepStatus" class="prep-status" hidden><div><strong id="prepName"></strong><span id="prepTime"></span></div><progress id="prepProgress" aria-label="Preparation progress"></progress></div>
 <div id="stationMenu" class="station-menu" hidden><div class="station-heading"><h2 id="stationTitle"></h2><button id="closeStation" type="button">Close</button></div><p id="stationHint"></p><ul id="stationRecipes"></ul></div>
-</section>
-</section>
-<aside class="rail">
-<div class="task-rail"><h2>Tickets</h2><p id="feedback" tabindex="-1" role="status" aria-live="polite"></p><div id="actions" class="actions"></div></div>
+</section><p id="feedback" tabindex="-1" role="status" aria-live="polite"></p><div id="actions" class="actions"></div></div>
 <div class="table-rail"><h2>Tables</h2><p id="queue"></p><p id="delay"></p><ol id="tables"></ol></div>
 <div class="waiter-rail"><h2>On the floor</h2><ul id="waiterLog"></ul><p id="dispatchSource"></p>
 <details id="unlock" hidden><summary>Enable AI dispatch<svg class="chevron" viewBox="0 0 20 20" width="20" height="20" fill="none" aria-hidden="true"><path d="m5 8 5 5 5-5" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/></svg></summary><form id="unlockForm"><label for="presenter">Presenter code</label><input id="presenter" type="password" maxlength="128" required autocomplete="off"><button type="submit">Enable</button></form></details></div>

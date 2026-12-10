@@ -1,7 +1,7 @@
-import {TABLES,ENTRY,walkable} from './diner-engine.mjs';
+import {TABLES,walkable} from './diner-engine.mjs';
 import {MENU,SHIFTS} from './diner-menu.mjs';
 
-export const PASS=[4,6], PICKUP=[0,5], ORDER_POINT=[2,6];
+export const PASS=[4,6], ENTRY=[10,1], PICKUP=[10,3], ORDER_POINT=[2,6];
 export const STATIONS={coffee:{name:'Espresso machine',spot:[2,7]},pastry:{name:'Pastry oven',spot:[5,7]}};
 export const behindCounter=([x,z])=>Number.isInteger(x)&&x>=2&&x<=5&&z===7;
 export function restoreCounter(room){

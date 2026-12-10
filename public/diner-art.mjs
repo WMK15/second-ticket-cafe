@@ -50,15 +50,17 @@ export function draw(svg,room,hov,positions=null){
  html+=poly([[-.5,-.5,48],[10.5,-.5,48],[10.5,-.5,54],[-.5,-.5,54]],'#ae8c5f');
  html+=poly([[-.51,-.5,0],[-.51,2.5,0],[-.51,2.5,42],[-.51,-.5,42]],'#89774d','#3a4233',1);
  for(let i=1;i<9;i+=2){html+=poly([[i,-.49,10],[i+1.59,-.49,10],[i+1.59,-.49,42],[i,-.49,42]],'#6c8877','#423c2e',2);html+=poly([[i+.75,-.48,10],[i+.84,-.48,10],[i+.84,-.48,42],[i+.75,-.48,42]],'#c9aa72');}
- html+=tile(ENTRY[0],ENTRY[1],'#746b48')+tile(BAR[0],BAR[1],'#aa895c')+tile(PASTRY[0],PASTRY[1],'#bb9060');
+ const door=room.guests?[10,1]:ENTRY;
+ html+=tile(door[0],door[1],'#806b43')+tile(BAR[0],BAR[1],'#aa895c')+tile(PASTRY[0],PASTRY[1],'#bb9060');
+ if(room.guests)html+=tile(10,3,'#90816a');
  if(hov)html+=tile(hov[0],hov[1],'#f9e7bd','#606e45');
  const sprites=[];
  for(const t of room.tables)sprites.push([t.x+t.z,table(t,!!room.guests)]);
  const waiting=room.guests?room.guests.some(g=>g.state==='waiting'&&!g.takeaway):room.shift?room.queue.length>0:room.tables.some(t=>t.phase==='empty');
  if(room.guests){
   const line=room.guests.filter(g=>g.state==='waiting'||g.state==='seating');
-  line.filter(g=>!g.takeaway).slice(0,3).forEach((g,i)=>sprites.push([7+i*.15,person(.65-i*.32,6.34+i*.38,{body:['#7c5141','#945e72','#49705c'][i],hair:'#332420',skin:'#c68252'})]));
-  line.filter(g=>g.takeaway).slice(0,3).forEach((g,i)=>sprites.push([5+i*.15,person(-.3-i*.3,4.95+i*.35,{body:['#6b568a','#a97a4d','#4c727c'][i],hair:'#31282a',skin:'#ba8a65'})]));
+  line.filter(g=>!g.takeaway).slice(0,3).forEach((g,i)=>sprites.push([11+i*.45,person(10.25+i*.18,.86+i*.45,{body:['#7c5141','#945e72','#49705c'][i],hair:'#332420',skin:'#c68252'})]));
+  line.filter(g=>g.takeaway).slice(0,3).forEach((g,i)=>sprites.push([13+i*.45,person(10.24+i*.12,3.28+i*.4,{body:['#6b568a','#a97a4d','#4c727c'][i],hair:'#31282a',skin:'#ba8a65'})]));
  }else if(waiting&&!room.people.you.greeting)sprites.push([7,person(.65,6.37,{body:'#7c5141',hair:'#332420',skin:'#c68252'})]);
  sprites.push([5,box(.05,1.63,.9,.8,'#697451',29,'#405039')], [9,box(8,1,1.7,.65,'#546357',23,'#37463a')]);
  let counter=box(3.4,7,4.45,.95,'#bb7b4b',38,'#8e5538')+box(2.5,7,.72,.62,'#596d5c',62,'#2c483c',38)+box(3.7,7,.8,.43,'#e1bd7a',44,'#776443',37);
@@ -78,8 +80,8 @@ export function draw(svg,room,hov,positions=null){
   sprites.push([depth,person(...(positions?.[role]??[x,z]),{role,body:is?'#deb267':'#5e9b7b',apron:is?'#563627':'#30564a',hair:is?'#3a2a22':'#281d1a',skin:is?'#c58a63':'#a97658',label:is?'YOU':(state.name||'PAT').toUpperCase(),labelBg:is?'#edc984':'#9bd4b2',cup:!!state.drink})]);
  }
  html+=sprites.sort((a,b)=>a[0]-b[0]).map(x=>x[1]).join('');
- html+=sign(1,6,51,'Door','#655237');
- if(room.guests)html+=sign(.15,5,49,'Takeaway','#51435d')+sign(4.35,7,53,'Pickup','#70543c');
+ html+=room.guests?sign(10.1,1,62,'Entrance','#524832'):sign(1,6,51,'Door','#655237');
+ if(room.guests)html+=sign(10.1,3.31,54,'Takeaway','#4c5167')+sign(4.35,7,53,'Pickup','#70543c');
  for(let z=0;z<HEIGHT;z++)for(let x=0;x<WIDTH;x++)if(room.guests?z===7&&x>=2&&x<=5:walkable(x,z))html+=tile(x,z,'transparent','none','class="floor-cell" data-x="'+x+'" data-z="'+z+'"');
  if(room.guests)for(const [id,x,label] of [['coffee',2.25,'Espresso'],['pastry',4.93,'Pastries']]){
   const [a,b]=p(x,6.38,56);
