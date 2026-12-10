@@ -1,14 +1,14 @@
 import {cafeSound,serviceCues,audioState} from './cafe-sound.mjs';
 import {draw,project} from './diner-art.mjs';
 import {MENU,SHIFTS} from './diner-menu.mjs';
-import {shiftRoom,step,ticketList,startPrep,startWalk,callPickup,dispatchOptions,useDispatch,STATIONS,startRecipe,prepClock,restoreCounter,behindCounter} from './diner-service.mjs';
+import {shiftRoom,step,ticketList,startPrep,startWalk,callPickup,STATIONS,startRecipe,prepClock,restoreCounter,behindCounter} from './diner-service.mjs';
 import {blendPoint,patience} from './diner-visual.mjs';
 const $=id=>document.getElementById(id),floor=$('floor');
 const KEY='second-ticket-barista-v1';
 let data={unlocked:0,best:{},room:null,sound:false};
 try{const saved=JSON.parse(localStorage.getItem(KEY));if(saved&&Number.isInteger(saved.unlocked)&&SHIFTS[saved.unlocked])data={...data,...saved};}catch{}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(data));}catch{}};
-let selectedStation=null,lastStation='',room=shiftRoom(0),playing=false,clock=0,cursor=null,generation=0,presenter='',lastModel=0,lastSet='',lastNotice='',lastVisual='',lastTickets='',lastTables='',lastStaff='';
+let selectedStation=null,lastStation='',room=shiftRoom(0),playing=false,clock=0,cursor=null,generation=0,lastNotice='',lastVisual='',lastTickets='',lastTables='',lastStaff='';
 const sec=n=>Math.max(0,Math.ceil(n)),fmt=n=>Math.floor(n/60)+':'+String(n%60).padStart(2,'0');
 const node=(tag,text)=>{const el=document.createElement(tag);el.textContent=text;return el;};
 const button=(text,fn)=>{const b=node('button',text);b.type='button';b.onclick=fn;return b;};
@@ -171,7 +171,7 @@ function menu(){
 function begin(index,resume=false){
  $('resultOverlay').hidden=true;
  generation++;room=resume?restoreCounter(structuredClone(data.room)):shiftRoom(index);room.rankUntil=null;room.preferred=null;
- clock=performance.now()-room.elapsed*1000;playing=true;lastModel=-10;lastSet='';selectedStation=null;lastNotice='';cursor=null;
+ clock=performance.now()-room.elapsed*1000;playing=true;selectedStation=null;lastNotice='';cursor=null;
  sound.setPlaying(true);
  $('startOverlay').hidden=true;data.room=room;save();render();$('feedback').focus({preventScroll:true});
 }
@@ -269,24 +269,10 @@ function render(){
  }));}
  tickets();paintPatience();renderStations();
 }
-async function rank(){
- if(!presenter||room.elapsed-lastModel<5)return;
- const options=dispatchOptions(room),set=options.map(o=>o.id).join('|');
- if(options.length<2||lastSet===set)return;
- lastSet=set;lastModel=room.elapsed;const current=room,run=generation;
- // Give the model a short window. It never stops a called pickup or holds the floor indefinitely.
- current.rankUntil=room.elapsed+2.3;
- try{
-  const res=await fetch('./api/waiter',{method:'POST',headers:{'content-type':'application/json','x-demo-code':presenter},body:JSON.stringify({priority:'orders',options}),signal:AbortSignal.timeout(3600)});
-  const result=await res.json();if(!res.ok||run!==generation)return;
-  useDispatch(current,result.job);
-  $('dispatchSource').textContent=result.source==='openai'?'AI dispatch chose the next available ticket.':'Trigger.dev chose the next available ticket.';
- }catch{}finally{current.rankUntil=null;}
-}
 let lastSecond=-1;
 setInterval(()=>{
  if(!playing||demoOpenedAt!==null)return;
- rank();const before=room.lastStep,audioBefore=audioState(room);step(room,(performance.now()-clock)/1000);
+ const before=room.lastStep,audioBefore=audioState(room);step(room,(performance.now()-clock)/1000);
  for(const cue of serviceCues(audioBefore,audioState(room)))sound.cue(cue);
  if(room.closed){finish();return;}
  if(room.lastStep!==before)render();
@@ -316,5 +302,4 @@ function soundLabel(){
  b.setAttribute('aria-pressed',String(data.sound));b.title=data.sound?'Mute sound':'Enable sound';
 }
 $('sound').onclick=()=>{data.sound=!data.sound;musicMessage();sound.setEnabled(data.sound,true);soundLabel();save();};
-fetch('./api/status',{signal:AbortSignal.timeout(3000)}).then(r=>r.json()).then(r=>{$('unlock').hidden=!r.configured;}).catch(()=>{});
 picker();soundLabel();render();
