@@ -50,3 +50,10 @@ test('competing queued tickets are ranked by remaining slack, with validated mod
  assert.equal(actions[0].label.startsWith('Remy takeaway'),true);
  assert.ok(validJobs({priority:'orders',options:actions}));
 });
+test('the barista controller has a unique element for each UI hook',async()=>{
+ const {readFile}=await import('node:fs/promises');
+ const html=await readFile(new URL('../public/index.html',import.meta.url),'utf8');
+ const controller=await readFile(new URL('../public/barista.mjs',import.meta.url),'utf8');
+ const ids=[...html.matchAll(/<[a-z][^>]*?\bid="([^"]+)"/g)].map(m=>m[1]);
+ for(const [,id] of controller.matchAll(/\$\('([^']+)'\)/g))assert.equal(ids.filter(x=>x===id).length,1,id);
+});

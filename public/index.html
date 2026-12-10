@@ -3,14 +3,14 @@
 <header><h1>Second Ticket</h1><p id="shift">Before opening</p></header>
 <div class="service-floor">
 <section class="room" aria-label="Walkable café floor">
-<div class="room-key"><span><i class="key-dot you"></i>You</span><span><i class="key-dot waiter"></i>Waiter</span></div>
+<div class="room-key"><span><i class="key-dot you"></i>You</span><span><i class="key-dot waiter"></i>Waiters</span></div>
 <svg id="floor" viewBox="0 0 890 525" role="img" aria-label="Isometric café with a front door, coffee bar, pastry station, three tables and two waiters"></svg>
 <div id="startOverlay" class="start-overlay"><div><h2 id="overlayTitle">Open the café</h2><p id="overlayText">Pat and Sam handle the floor. Make what they bring you, then call a waiter to pick it up.</p><label for="shiftPick">Shift</label><select id="shiftPick"></select><div class="opening"><button id="start" class="primary" type="button">Start shift</button><button id="resume" type="button" hidden>Continue shift</button></div><p id="records"></p></div></div>
 <p class="controls-tip">Click the floor or use WASD to move. Pick a ticket to start making it.</p>
 </section>
 <aside class="rail">
 <div class="task-rail"><h2>Tickets</h2><p id="feedback" tabindex="-1" role="status" aria-live="polite"></p><div id="actions" class="actions"></div></div>
-<div class="table-rail"><h2>Tables</h2><p id="queue"></p><p id="delay"></p><ol> id="tables"></ol></div>
+<div class="table-rail"><h2>Tables</h2><p id="queue"></p><p id="delay"></p><ol id="tables"></ol></div>
 <div class="waiter-rail"><h2>On the floor</h2><ul id="waiterLog"></ul><p id="dispatchSource"></p>
 <details id="unlock" hidden><summary>Enable AI dispatch</summary><form id="unlockForm"><label for="presenter">Presenter code</label><input id="presenter" type="password" maxlength="128" required autocomplete="off"><button type="submit">Enable</button></form></details></div>
 </aside></div><footer><span id="timer">0:00</span><span id="total">No orders served</span><button id="sound" type="button" aria-pressed="false">Sound off</button><button id="restart" type="button">Shift menu</button></footer>
