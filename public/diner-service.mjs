@@ -50,7 +50,7 @@ function clearTable(room,g){
  if(t?.guest===g.name){t.phase='empty';t.guest=null;}
 }
 function createGuest(room,id){
- const takeaway=TAKEAWAY.includes(id),arrival=id*room.shift.interval+(id%3===2?-6:0);
+ const takeaway=TAKEAWAY.includes(id),arrival=id*room.shift.interval+(id%3===2?-Math.min(3,room.shift.interval*.4):0);
  const timed=id%3===1&&room.shiftIndex>0;
  const patience=room.shift.patience+(takeaway?-9:0)+(timed?-14:0);
  return {id,name:NAMES[id],takeaway,timed,arrival,deadline:arrival+patience,state:'waiting',table:null,course:0,items:room.shift.orders[id].map(id=>({id,state:'new'})),earnings:0,called:false,requestedAt:null,waiterId:null};

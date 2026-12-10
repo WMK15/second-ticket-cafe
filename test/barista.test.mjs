@@ -78,7 +78,13 @@ test('recipes are chosen without customer IDs; an unclaimed item is wasted',asyn
  const r=shiftRoom(0);through(r,7);assert.equal(r.tables.length,5);assert.equal(SERVICE_TABLES.length,5);
  assert.equal(startRecipe(r,'__proto__'),false);
  assert.equal(startRecipe(r,'bun'),true);through(r,12);
- assert.match(r.notice,/No ticket needed/);assert.equal(r.earned,0);
+ assert.ok(r.notes.some(n=>n.includes('No ticket needed')));assert.equal(r.earned,0);
  assert.equal(startRecipe(r,'espresso'),true);through(r,17);
- assert.equal(ticketList(r)[0].state,'ready');assert.equal(ticketList(r)[0].name,'Nora');
+ assert.equal(ticketList(r).find(g=>g.name==='Nora')?.state,'ready');
+});
+test('the opening shift introduces all three guests by 16 seconds and later rushes arrive faster',()=>{
+ const opening=shiftRoom(0);
+ step(opening,9.5);assert.equal(opening.next,2);
+ step(opening,16);assert.equal(opening.next,3);
+ assert.ok(shiftRoom(5).shift.interval<opening.shift.interval);
 });

@@ -1,8 +1,8 @@
 # Second Ticket
 
-[![Watch the 34-second Second Ticket gameplay demo](public/demo-poster.webp)](https://second-ticket-cafe.vercel.app/demo.html)
+[![Watch the 34-second Second Ticket gameplay demo](public/demo-poster.webp)](https://second-ticket-cafe.vercel.app/demo)
 
-[Watch the gameplay demo](https://second-ticket-cafe.vercel.app/demo.html) | [Play Second Ticket](https://second-ticket-cafe.vercel.app/)
+[Watch the gameplay demo](https://second-ticket-cafe.vercel.app/demo) | [Play Second Ticket](https://second-ticket-cafe.vercel.app/)
 
 A walkable isometric café built for Let's Make Computers Fun. You're the barista. Pat and Sam seat dine-in guests, take takeaway and table orders, and bring the tickets to you. Make the order at the right stations, then call a waiter to collect it.
 
@@ -11,7 +11,7 @@ Six shifts add faster arrivals, impatient guests, additional courses and competi
 
 ## Run and test
 
-Node 22. Run `npm install` then `npm test` and `npm start`. You work behind the counter. Click the espresso machine or pastry oven, choose what to make, and wait for the preparation timer. Use the station buttons as a keyboard-friendly alternative. Shift unlocks, personal bests and resumable checkpoints are saved in the current browser. They do not sync to Notion, and there is no shared leaderboard. Menu and shift settings live in `public/diner-menu.mjs`. Sound is opt-in. The earlier counter prototype is preserved at `/counter.html`.
+Node 22. Run `npm install` then `npm test` and `npm start`. You work behind the counter. Click the espresso machine or pastry oven, choose what to make, and wait for the preparation timer. Use the station buttons as a keyboard-friendly alternative. Shift unlocks, personal bests and resumable checkpoints are saved in the current browser. They do not sync to Notion, and there is no shared leaderboard. Menu and shift settings live in `public/diner-menu.mjs`. Sound is opt-in. The earlier counter prototype is preserved at `/counter`.
 
 ## Live waiter and sponsor setup
 
