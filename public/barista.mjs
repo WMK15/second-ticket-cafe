@@ -1,12 +1,12 @@
 import {draw} from './diner-art.mjs';
 import {MENU,SHIFTS} from './diner-menu.mjs';
-import {shiftRoom,step,ticketList,startPrep,startWalk,callPickup,dispatchOptions,useDispatch} from './diner-service.mjs';
+import {shiftRoom,step,ticketList,startPrep,startWalk,callPickup,dispatchOptions,useDispatch,STATIONS,prepOptions,prepClock,restoreCounter,behindCounter} from './diner-service.mjs';
 const $=id=>document.getElementById(id),floor=$('floor');
 const KEY='second-ticket-barista-v1';
 let data={unlocked:0,best:{},room:null,sound:false};
 try{const saved=JSON.parse(localStorage.getItem(KEY));if(saved&&Number.isInteger(saved.unlocked)&&SHIFTS[saved.unlocked])data={...data,...saved};}catch{}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(data));}catch{}};
-let room=shiftRoom(0),playing=false,clock=0,cursor=null,generation=0,audio,presenter='',lastModel=0,lastSet='',lastNotice='',lastVisual='',lastTickets='',lastTables='',lastStaff='';
+let selectedStation=null,lastStation='',room=shiftRoom(0),playing=false,clock=0,cursor=null,generation=0,audio,presenter='',lastModel=0,lastSet='',lastNotice='',lastVisual='',lastTickets='',lastTables='',lastStaff='';
 const sec=n=>Math.max(0,Math.ceil(n)),fmt=n=>Math.floor(n/60)+':'+String(n%60).padStart(2,'0');
 const node=(tag,text)=>{const el=document.createElement(tag);el.textContent=text;return el;};
 const button=(text,fn)=>{const b=node('button',text);b.type='button';b.onclick=fn;return b;};
@@ -24,19 +24,19 @@ function picker(selected=data.unlocked){
 }
 function menu(){
  if(playing){data.room=room;save();}
- playing=false;generation++;room=shiftRoom(0);
+ playing=false;generation++;selectedStation=null;room=shiftRoom(0);
  $('overlayTitle').textContent='Open the café';
- $('overlayText').textContent='Pat and Sam handle the floor. Make what they bring you, then call a waiter to pick it up.';
+ $('overlayText').textContent='You work behind the counter. When a ticket comes in, click a machine and choose what to make. Then call a waiter to collect it.';
  $('start').textContent='Start shift';$('startOverlay').hidden=false;picker();render();
 }
 function begin(index,resume=false){
- generation++;room=resume?structuredClone(data.room):shiftRoom(index);room.rankUntil=null;room.preferred=null;
- clock=performance.now()-room.elapsed*1000;playing=true;lastModel=-10;lastSet='';lastNotice='';cursor=null;
+ generation++;room=resume?restoreCounter(structuredClone(data.room)):shiftRoom(index);room.rankUntil=null;room.preferred=null;
+ clock=performance.now()-room.elapsed*1000;playing=true;lastModel=-10;lastSet='';selectedStation=null;lastNotice='';cursor=null;
  if(data.sound){try{audio??=new AudioContext();audio.resume().catch(()=>{});}catch{}}
  $('startOverlay').hidden=true;data.room=room;save();render();$('feedback').focus({preventScroll:true});
 }
 function finish(){
- playing=false;generation++;const passed=room.earned>=room.shift.target,i=room.shiftIndex;
+ playing=false;generation++;selectedStation=null;const passed=room.earned>=room.shift.target,i=room.shiftIndex;
  if(passed){data.unlocked=Math.max(data.unlocked,Math.min(i+1,SHIFTS.length-1));data.best[i]=Math.max(data.best[i]??0,room.earned);}
  data.room=null;save();
  $('overlayTitle').textContent=passed?(i===SHIFTS.length-1?'All six shifts cleared':'Shift cleared'):'Try this shift again';
@@ -45,8 +45,44 @@ function finish(){
  $('start').textContent=passed&&i<SHIFTS.length-1?'Start next shift':'Start shift';picker(passed?Math.min(i+1,SHIFTS.length-1):i);
  $('startOverlay').hidden=false;tone(passed?[440,554,659]:[330,220]);render();
 }
-function prep(g,i){
- if(startPrep(room,g.id,i)){lastTickets='';render();}
+function openStation(station,focus=false){
+ if(!playing)return;
+ selectedStation=station;renderStations();
+ if(focus&&station)$('closeStation').focus({preventScroll:true});
+}
+function renderStations(){
+ for(const [id,station] of Object.entries({coffee:'coffeeStation',pastry:'pastryStation'})){
+  $(station).disabled=!playing;$(station).setAttribute('aria-expanded',String(selectedStation===id));
+ }
+ const active=prepClock(room);
+ $('prepStatus').hidden=!playing||!active;
+ if(active){
+  const label=active.recipe.name+' for '+active.guest;
+  if($('prepName').textContent!==label)$('prepName').textContent=label;
+  $('prepTime').textContent=active.walking?'Walking to station':active.remaining.toFixed(1)+'s';
+  $('prepProgress').max=active.full;$('prepProgress').value=active.full-active.remaining;
+ }
+ $('stationMenu').hidden=!selectedStation;
+ if(!selectedStation){lastStation='';return;}
+ const options=prepOptions(room).filter(o=>o.recipe.station===selectedStation);
+ const k=JSON.stringify([selectedStation,!!active,options.map(o=>[o.guest.id,o.index,o.item.id])]);
+ if(k===lastStation)return;
+ lastStation=k;
+ $('stationTitle').textContent=STATIONS[selectedStation].name;
+ $('stationHint').textContent=active?'Finish the current item first.':options.length?'Choose what to make.':'Nothing from this station on the board yet.';
+ const recipes=Object.entries(MENU).filter(([,r])=>r.station===selectedStation);
+ $('stationRecipes').replaceChildren(...recipes.map(([id,recipe])=>{
+  const li=document.createElement('li'),title=node('b',recipe.name),time=node('span',(recipe.ms/1000).toFixed(1)+'s');const head=document.createElement('div');
+  head.append(title,time);li.append(head);
+  const matching=options.filter(o=>o.item.id===id);
+  if(!matching.length)li.append(node('small','Not on a ticket'));
+  for(const o of matching){
+   const b=button('Make '+recipe.name+' for '+o.guest.name,()=>{
+    if(startPrep(room,o.guest.id,o.index)){selectedStation=null;render();$(recipe.station==='coffee'?'coffeeStation':'pastryStation').focus({preventScroll:true});}
+   });b.disabled=!!active;li.append(b);
+  }
+  return li;
+ }));
 }
 function tickets(){
  const list=ticketList(room);
@@ -61,8 +97,7 @@ function tickets(){
   if(g.state==='ticket')g.items.forEach((i,n)=>{
    if(i.state==='done'){card.append(node('p',MENU[i.id].name+' ready'));return;}
    const active=room.playerJob?.type==='prep'&&room.playerJob?.id===g.id&&room.playerJob.index===n;
-   const b=button(active?'Making '+MENU[i.id].name:'Make '+MENU[i.id].name,()=>prep(g,n));
-   b.disabled=!playing||room.playerJob?.type==='prep';card.append(b);
+   card.append(node('p',MENU[i.id].name+(active?' / In progress':'')));
   });
   if(g.state==='ready'&&!g.called){
    const b=button('Call waiter for '+g.name,()=>{if(callPickup(room,g.id)){tone([587,740]);render();}});b.disabled=!playing;card.append(b);
@@ -88,7 +123,7 @@ function render(){
   const w=room.people[role],job=w.job?.task;const label={seat:'Greeting',escort:'Seating a guest',take:'Taking an order',brief:'Bringing you a ticket',collect:'Picking up an order',deliver:'Delivering'}[job]||'On standby';
   return node('li',w.name+': '+label);
  }));}
- tickets();
+ tickets();renderStations();
 }
 async function rank(){
  if(!presenter||room.elapsed-lastModel<5)return;
@@ -112,12 +147,15 @@ setInterval(()=>{
  if(room.lastStep!==before)render();
  const now=Math.floor(room.elapsed);if(now!==lastSecond){lastSecond=now;if(now%3===0)save();}
 },100);
-floor.addEventListener('click',e=>{const loc=e.target.closest('[data-x][data-z]');if(loc&&playing){const spot=[Number(loc.dataset.x),Number(loc.dataset.z)];if(startWalk(room,spot)){cursor=spot;render();}}});
+floor.addEventListener('click',e=>{const machine=e.target.closest('[data-station]');if(machine){openStation(machine.dataset.station,true);return;}const loc=e.target.closest('[data-x][data-z]');if(loc&&playing){const spot=[Number(loc.dataset.x),Number(loc.dataset.z)];if(startWalk(room,spot)){cursor=spot;render();}}});
 window.addEventListener('keydown',e=>{
  if(!playing||e.target.closest('input,select,button,summary'))return;
  const d=({arrowup:[0,-1],w:[0,-1],arrowdown:[0,1],s:[0,1],arrowleft:[-1,0],a:[-1,0],arrowright:[1,0],d:[1,0]})[e.key.toLowerCase()];
  if(d&&startWalk(room,room.people.you.point.map((v,i)=>v+d[i])))e.preventDefault();
 });
+$('coffeeStation').onclick=()=>openStation(selectedStation==='coffee'?null:'coffee');
+$('pastryStation').onclick=()=>openStation(selectedStation==='pastry'?null:'pastry');
+$('closeStation').onclick=()=>{const id=selectedStation==='coffee'?'coffeeStation':'pastryStation';openStation(null);$(id).focus({preventScroll:true});};
 $('start').onclick=()=>begin(Number($('shiftPick').value));$('resume').onclick=()=>{if(data.room)begin(data.room.shiftIndex,true);};
 $('shiftPick').onchange=()=>{picker(Number($('shiftPick').value));$('start').textContent='Start shift';};
 $('restart').onclick=menu;

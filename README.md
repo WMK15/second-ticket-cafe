@@ -8,7 +8,7 @@ Play: https://second-ticket-cafe.vercel.app/
 
 ## Run and test
 
-Node 22. Run `npm install` then `npm test` and `npm start`. Click the floor or use WASD/arrow keys; a ticket's Make button takes you to the right station. Shift unlocks, personal bests and resumable checkpoints are saved in the current browser. They do not sync to Notion, and there is no shared leaderboard. Menu and shift settings live in `public/diner-menu.mjs`. Sound is opt-in. The earlier counter prototype is preserved at `/counter.html`.
+Node 22. Run `npm install` then `npm test` and `npm start`. You work behind the counter. Click the espresso machine or pastry oven, choose what to make, and wait for the preparation timer. Use the station buttons as a keyboard-friendly alternative. Shift unlocks, personal bests and resumable checkpoints are saved in the current browser. They do not sync to Notion, and there is no shared leaderboard. Menu and shift settings live in `public/diner-menu.mjs`. Sound is opt-in. The earlier counter prototype is preserved at `/counter.html`.
 
 ## Live waiter and sponsor setup
 

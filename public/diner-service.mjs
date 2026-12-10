@@ -1,7 +1,13 @@
-import {TABLES,ENTRY,BAR,PASTRY,walkable} from './diner-engine.mjs';
+import {TABLES,ENTRY,walkable} from './diner-engine.mjs';
 import {MENU,SHIFTS} from './diner-menu.mjs';
 
 export const PASS=[4,6], PICKUP=[0,5], ORDER_POINT=[2,6];
+export const STATIONS={coffee:{name:'Espresso machine',spot:[2,7]},pastry:{name:'Pastry oven',spot:[5,7]}};
+export const behindCounter=([x,z])=>Number.isInteger(x)&&x>=2&&x<=5&&z===7;
+export function restoreCounter(room){
+ if(!behindCounter(room.people.you.point)){room.people.you.point=[3,7];room.playerJob=null;}
+ return room;
+}
 const HOME=[[9,6],[9,4]], TAKEAWAY=[1,4,7], ADD_MORE=[2,5];
 const NAMES=['Nora','Remy','Inez','Mina','Owen','Jules','Ari','Robin'];
 const key=([x,z])=>x+','+z;
@@ -19,7 +25,7 @@ export function route(start,target,occupied=[]){
 }
 export function shiftRoom(i){
  return {shiftIndex:i,shift:SHIFTS[i],tables:TABLES.map(t=>({...t,phase:'empty',guest:null})),people:{
-  you:{point:[3,5],drink:null},waiter:{name:'Pat',point:HOME[0],job:null},waiter2:{name:'Sam',point:HOME[1],job:null}}, guests:[], next:0, elapsed:0, earned:0, served:0, lost:0, delays:0, closed:false, notice:'Give the waiters a moment to open their first ticket.', notes:[],playerJob:null, lastStep:0};
+  you:{point:[3,7],drink:null},waiter:{name:'Pat',point:HOME[0],job:null},waiter2:{name:'Sam',point:HOME[1],job:null}}, guests:[], next:0, elapsed:0, earned:0, served:0, lost:0, delays:0, closed:false, notice:'Give the waiters a moment to open their first ticket.', notes:[],playerJob:null, lastStep:0};
 }
 export function occupied(room,role){return Object.entries(room.people).filter(([id])=>id!==role).map(([,a])=>a.point)}
 const guestBy=(r,id)=>r.guests.find(g=>g.id===id);
@@ -77,10 +83,7 @@ function assign(room,role){
  const walkableJobs=choices.filter(c=>route(actor.point,c.spot,occupied(room,role)));
  const first=walkableJobs[0];
  const blockedPickup=choices.some(c=>c.task==='collect'&&!walkableJobs.includes(c));
- if(blockedPickup&&room.people.you.point.every((v,i)=>v===PASS[i])){
-  if(!room.passBlocked){room.passBlocked=true;room.delays++;tell(room,'The pickup pass is blocked. Step aside for a waiter.');}
- }
-
+ if(blockedPickup&&!room.passBlocked){room.passBlocked=true;room.delays++;tell(room,'The pickup aisle is busy. A waiter will collect as soon as it clears.');}
  const preferred=walkableJobs.find(c=>'order-'+(c.g.table||'A')+'-'+c.g.id===room.preferred&&c.rank<=(first?.rank??0)+12);
  const c=first?.task==='collect'?first:preferred??first;
  if(!c)return;
@@ -132,12 +135,21 @@ export function startPrep(room,id,index){
  if(room.closed||room.playerJob)return false;
  const option=prepOptions(room).find(o=>o.guest.id===id&&o.index===index);
  if(!option)return false;
- room.playerJob={type:'prep',id,index,spot:option.recipe.station==='coffee'?BAR:PASTRY,finish:null};
+ room.playerJob={type:'prep',id,index,spot:STATIONS[option.recipe.station].spot,finish:null};
  return true;
 }
 export function startWalk(room,spot){
- if(!room.closed&&walkable(...spot)&&room.playerJob?.finish==null){room.playerJob={type:'walk',spot};return true;}
+ if(!room.closed&&behindCounter(spot)&&room.playerJob?.type!=='prep'){room.playerJob={type:'walk',spot};return true;}
  return false;
+}
+export function prepClock(room){
+ const j=room.playerJob;
+ if(j?.type!=='prep')return null;
+ const g=guestBy(room,j.id),item=g?.items[j.index],recipe=item&&MENU[item.id];
+ if(!recipe||terminal(g))return null;
+ const full=recipe.ms/1000;
+ const remaining=j.finish==null?full:Math.max(0,j.finish-room.elapsed);
+ return {recipe,guest:g.name,full,remaining,walking:j.finish==null};
 }
 export function callPickup(room,id){
  const g=guestBy(room,id);
@@ -148,13 +160,13 @@ function walkPlayer(room){
  const j=room.playerJob;if(!j)return;
  const a=room.people.you;
  if(key(a.point)!==key(j.spot)){
-  const steps=route(a.point,j.spot,occupied(room,'you'));if(steps?.length)a.point=steps[0];return;
+  const dx=Math.sign(j.spot[0]-a.point[0]);const next=[a.point[0]+dx,7];if(behindCounter(next))a.point=next;return;
  }
  if(j.type==='walk'){room.playerJob=null;return;}
  const g=guestBy(room,j.id);
  if(!g||terminal(g)){room.playerJob=null;return;}
  const item=g.items[j.index],recipe=MENU[item.id];
- if(j.finish==null){j.finish=room.elapsed+recipe.ms/1000;return;}
+ if(j.finish==null){j.startedAt=room.elapsed;j.finish=room.elapsed+recipe.ms/1000;return;}
  if(room.elapsed<j.finish)return;
  item.state='done';room.playerJob=null;
  if(g.items.every(i=>i.state==='done')){g.state='ready';tell(room,g.name+'’s order is ready. Call a waiter.');}
@@ -176,7 +188,7 @@ export function step(room,seconds){
    g.state='gone';clearTable(room,g);room.lost++;tell(room,g.name+' got tired of waiting and left.');
   }
   walkPlayer(room);
-  if(key(room.people.you.point)!==key(PASS))room.passBlocked=false;
+  if(!Object.entries(room.people).some(([id,a])=>id!=='you'&&key(a.point)===key(PASS)))room.passBlocked=false;
   const roles=Math.round(room.lastStep/.13)%2?['waiter','waiter2']:['waiter2','waiter'];
   for(const role of roles)walkStaff(room,role);
   if(room.elapsed>=room.shift.seconds||room.served+room.lost===room.shift.orders.length)room.closed=true;

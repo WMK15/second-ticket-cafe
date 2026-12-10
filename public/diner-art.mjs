@@ -57,14 +57,24 @@ export function draw(svg,room,hov){
  let counter=box(3.4,7,4.45,.95,'#bb7b4b',38,'#8e5538')+box(2.5,7,.72,.62,'#596d5c',62,'#2c483c',38)+box(3.7,7,.8,.43,'#e1bd7a',44,'#776443',37);
  counter+=sign(3.12,6.95,69,'Coffee','#415944');
  counter+=box(5,7,.65,.65,'#e7ad77',51,'#a9704a',39)+sign(5,7,72,'Pastries','#765038');
- sprites.push([10.4,counter]);
+ if(room.guests){
+  const machine=box(2.25,6.39,.95,.68,'#526c5c',62,'#365343',34)+box(2.25,6.13,.59,.14,'#d4b49a',46,'#4a3326',37);
+  const oven=box(4.93,6.4,.97,.7,'#bc8d68',55,'#62462e',33)+box(4.93,6.06,.69,.12,'#412f23',45,'#7e4d2f',36);
+  counter=box(3.55,6.45,4.65,.83,'#bd8557',34,'#875034')+machine+oven;
+  sprites.push([10.4,counter]);
+ }else sprites.push([10.4,counter]);
  for(const [role,state]of Object.entries(room.people)){
   const [x,z]=state.point; const is=role==='you';
-  sprites.push([x+z+.45,person(x,z,{body:is?'#deb267':'#5e9b7b',apron:is?'#563627':'#30564a',hair:is?'#3a2a22':'#281d1a',skin:is?'#c58a63':'#a97658',label:is?'YOU':(state.name||'PAT').toUpperCase(),labelBg:is?'#edc984':'#9bd4b2',cup:!!state.drink})]);
+  sprites.push([is&&room.guests?16:x+z+.45,person(x,z,{body:is?'#deb267':'#5e9b7b',apron:is?'#563627':'#30564a',hair:is?'#3a2a22':'#281d1a',skin:is?'#c58a63':'#a97658',label:is?'YOU':(state.name||'PAT').toUpperCase(),labelBg:is?'#edc984':'#9bd4b2',cup:!!state.drink})]);
  }
  html+=sprites.sort((a,b)=>a[0]-b[0]).map(x=>x[1]).join('');
  html+=sign(1,6,51,'Door','#655237');
  if(room.guests)html+=sign(.15,5,49,'Takeaway','#51435d')+sign(4.35,7,53,'Pickup','#70543c');
- for(let z=0;z<HEIGHT;z++)for(let x=0;x<WIDTH;x++)if(walkable(x,z))html+=tile(x,z,'transparent','none','class="floor-cell" data-x="'+x+'" data-z="'+z+'"');
+ for(let z=0;z<HEIGHT;z++)for(let x=0;x<WIDTH;x++)if(room.guests?z===7&&x>=2&&x<=5:walkable(x,z))html+=tile(x,z,'transparent','none','class="floor-cell" data-x="'+x+'" data-z="'+z+'"');
+ if(room.guests)for(const [id,x,label] of [['coffee',2.25,'Espresso'],['pastry',4.93,'Pastries']]){
+  const [a,b]=p(x,6.38,56);
+  const ready=room.playerJob?.type==='prep'&&room.playerJob.spot[0]===(id==='coffee'?2:5);
+  html+='<g class="machine-hit" data-station="'+id+'" aria-hidden="true"><title>'+label+'</title>'+sign(x,6.38,80,label,ready?'#704b22':'#34493b')+'<rect x="'+(a-37)+'" y="'+(b-39)+'" width="74" height="61" fill="transparent" stroke="transparent" rx="5"/></g>';
+ }
  svg.innerHTML=html;
 }

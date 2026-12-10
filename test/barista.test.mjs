@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {shiftRoom,step,ticketList,startPrep,startWalk,callPickup,dispatchOptions,PASS} from '../public/diner-service.mjs';
+import {shiftRoom,step,ticketList,startPrep,startWalk,callPickup,dispatchOptions,PASS,behindCounter,prepClock,STATIONS} from '../public/diner-service.mjs';
 import {validJobs} from '../lib/waiter.mjs';
 function through(room,target){for(let t=room.elapsed+.14;t<=target;t+=.14)step(room,t);}
 test('two autonomous waiters can clear every shift, including timed and extra orders',()=>{
@@ -23,18 +23,23 @@ test('two autonomous waiters can clear every shift, including timed and extra or
   if(i>0)assert.ok(extra&&timed);
  }
 });
-test('the player prepares a full ticket, calls pickup, and can cause and clear a real aisle delay',()=>{
+test('the barista stays behind the counter and preparation has a real countdown',()=>{
  const r=shiftRoom(0);through(r,7);const [g]=ticketList(r);
  assert.equal(g.name,'Nora');assert.equal(g.state,'ticket');
  assert.equal(r.tables[0].guest,'Nora');
  assert.equal(callPickup(r,g.id),false);
- assert.ok(startPrep(r,g.id,0));through(r,12);
- assert.equal(g.state,'ready');
- through(r,14);assert.equal(r.earned,0);
- assert.ok(startWalk(r,PASS));through(r,17);
+ assert.equal(startWalk(r,PASS),false);
+ assert.ok(behindCounter(r.people.you.point));
+ assert.ok(startPrep(r,g.id,0));
+ assert.equal(prepClock(r).walking,true);
+ const before=r.elapsed;
+ for(let t=before+.14;t<before+1;t+=.14)step(r,t);
+ assert.deepEqual(r.people.you.point,STATIONS.coffee.spot);
+ assert.ok(prepClock(r).remaining<prepClock(r).full&&prepClock(r).remaining>0);
+ assert.equal(callPickup(r,g.id),false);
+ through(r,12);
+ assert.equal(g.state,'ready');assert.equal(prepClock(r),null);assert.equal(r.earned,0);
  assert.ok(callPickup(r,g.id));assert.equal(callPickup(r,g.id),false);through(r,20);
- assert.equal(r.earned,0);assert.ok(r.delays>0);
- assert.ok(startWalk(r,[4,5]));through(r,27);
  assert.equal(r.earned,4);
 });
 test('a neglected order expires, releases its table, and never generates earnings',()=>{

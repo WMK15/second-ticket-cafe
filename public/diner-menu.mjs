@@ -1,9 +1,9 @@
 export const MENU = {
- espresso: {name:'Espresso', station:'coffee', price:4, ms:750},
- latte: {name:'Oat latte', station:'coffee', price:6, ms:1400},
- iced: {name:'Iced coffee', station:'coffee', price:5, ms:1100},
- croissant: {name:'Croissant', station:'pastry', price:4, ms:650},
- bun: {name:'Cinnamon bun', station:'pastry', price:5, ms:900}
+ espresso: {name:'Espresso', station:'coffee', price:4, ms:2400},
+ latte: {name:'Oat latte', station:'coffee', price:6, ms:4000},
+ iced: {name:'Iced coffee', station:'coffee', price:5, ms:3200},
+ croissant: {name:'Croissant', station:'pastry', price:4, ms:2700},
+ bun: {name:'Cinnamon bun', station:'pastry', price:5, ms:3100}
 };
 export const SHIFTS = [
  {name:'First service', seconds:105, patience:65, interval:23, target:13, orders:[['espresso'],['croissant'],['latte']]},
