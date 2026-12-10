@@ -4,7 +4,9 @@
 
 [Watch the gameplay demo](https://second-ticket-cafe.vercel.app/demo) | [Play Second Ticket](https://second-ticket-cafe.vercel.app/)
 
-A walkable isometric café built for Let's Make Computers Fun. You're the barista. Pat and Sam seat dine-in guests, take takeaway and table orders, and bring the tickets to you. Make the order at the right stations, then call a waiter to collect it.
+**Hackathon submission:** [Let's Make Computers Fun: A Cozy Winter Hackathon](https://luma.com/exe-xnj5), hosted by exe.dev, Trigger.dev, and Common Magic.
+
+Second Ticket is a walkable isometric café. You're the barista. Pat and Sam seat dine-in guests, take takeaway and table orders, and bring the tickets to you. Make the order at the right stations, then call a waiter to collect it.
 
 Six shifts add faster arrivals, impatient guests, additional courses and competition between takeaway and dine-in tickets. Staff choose jobs by remaining prep and delivery time, take alternate routes when possible, and wait if the pickup pass is blocked. The waiters run in the browser without a model or an account.
 
