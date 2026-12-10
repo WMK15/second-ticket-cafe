@@ -16,3 +16,12 @@ test('audio cues follow new guests, preparation, completed tickets and takings',
  assert.deepEqual(serviceCues(first,next),['arrival','pour','ready','paid']);
  assert.deepEqual(serviceCues(next,next),[]);
 });
+test('a restored setting waits for a gesture but enabling sound plays before the first shift',()=>{
+ const made=[];
+ const s=cafeSound(path=>{const a={path,paused:true,play(){this.paused=false;return Promise.resolve()},pause(){this.paused=true}};made.push(a);return a;});
+ s.setEnabled(true);assert.equal(made.length,0);
+ s.setEnabled(true,true);assert.equal(made.length,1);
+ assert.equal(made[0].paused,false);assert.ok(made[0].volume>.5);
+ s.setPlaying(false);assert.equal(made[0].paused,false);
+ s.setEnabled(false,true);assert.equal(made[0].paused,true);
+});

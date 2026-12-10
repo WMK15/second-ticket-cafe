@@ -52,3 +52,11 @@ body{background:#1b2728}.diner>header{border:0;margin-bottom:5px}.diner h1{color
 @media(min-width:861px){.service-floor{grid-template-columns:minmax(0,2.6fr) minmax(270px,1fr)}.rail{max-height:none;height:min(62svh,555px);min-height:230px}.room{align-self:start}}
 @media(max-width:500px){.shift-strip{gap:6px}.shift-clock{gap:4px;padding:4px 5px}.shift-clock span{font-size:.68rem}.shift-strip button{font-size:.79rem;padding:6px}.rail{grid-template-columns:1fr}.rail>.table-rail{border-top:1px solid #ffffff13}.station-menu{max-height:47svh}}
 @media(prefers-reduced-motion:reduce){.diner button,.diner summary{transition:none}}
+.shift-label{display:block;color:var(--muted);font-size:.84rem;font-weight:650;margin-bottom:5px}
+#shiftToggle{display:flex;justify-content:space-between;align-items:center;gap:12px;width:100%;height:44px;padding:0 11px;border:0;border-radius:7px;background:#3a5148;box-shadow:0 2px 6px #0c17185c;color:var(--paper);font-weight:650;text-align:left}
+#shiftToggle .chevron{flex:none;color:var(--gold)}#shiftToggle[aria-expanded=true] .chevron{transform:rotate(180deg)}#shiftToggle:hover,#shiftToggle[aria-expanded=true]{background:#4a6558}
+.shift-options{position:fixed;inset:auto;margin:0;padding:5px;overflow:auto;list-style:none;border:0;border-radius:8px;background:#2b4139;color:var(--paper);box-shadow:0 10px 24px #0009;font-size:.92rem;overscroll-behavior:contain}
+.shift-options li{padding:8px 9px;min-height:38px;display:flex;align-items:center;justify-content:space-between;gap:7px;border-radius:5px;cursor:pointer}
+.shift-options li[aria-selected=true]{background:#3e594b}.shift-options li[aria-disabled=false]:hover,.shift-options li:focus-visible{background:#50705e;outline:none}
+.shift-options li[aria-disabled=true]{cursor:default;color:#b7c3b9}.shift-options small{color:#d3ceae;font-size:.73rem;white-space:nowrap}
+.settings-panel #sound{display:flex;align-items:center;gap:8px}.speaker-icon{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linejoin:round;stroke-linecap:round}.settings-panel #sound[aria-pressed=true] .speaker-icon{color:var(--gold)}.settings-panel #audioMessage{font-size:.76rem;color:#ffcb9a}.settings-panel #audioMessage[hidden]{display:none}

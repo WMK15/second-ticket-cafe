@@ -76,14 +76,73 @@ function paintRoom(){
  }
 }
 
-const sound=cafeSound();
+const music=$('cafeMusic');
+const musicMessage=(text='')=>{$('audioMessage').textContent=text;$('audioMessage').hidden=!text;};
+const sound=cafeSound(url=>{
+ if(!url.endsWith('/coffee-house.mp3'))return new Audio(url);
+ music.src=url;return music;
+},()=>musicMessage('Music couldn’t start. Toggle Sound to retry.'));
+for(const type of ['playing','pause','error'])music.addEventListener(type,()=>{
+ music.dataset.playback=type;
+ if(type==='playing')musicMessage();
+ if(type==='error'&&data.sound)musicMessage('Music couldn’t load. Toggle Sound to retry.');
+});
 sound.setEnabled(data.sound);
+sound.setVisible(!document.hidden);
 document.addEventListener('visibilitychange',()=>sound.setVisible(!document.hidden));
+let selectedShift=0,focusShift=0;
+const shifts=$('shiftOptions'),shiftToggle=$('shiftToggle');
 function picker(selected=data.unlocked){
- $('shiftPick').replaceChildren(...SHIFTS.map((s,i)=>{const o=node('option',(i+1)+'. '+s.name+(i>data.unlocked?' (locked)':''));o.value=i;o.disabled=i>data.unlocked;return o;}));
- $('shiftPick').value=selected;$('resume').hidden=!data.room;
+ selectedShift=selected;
+ $('shiftValue').textContent=(selected+1)+'. '+SHIFTS[selected].name;
+ shifts.replaceChildren(...SHIFTS.map((s,i)=>{
+  const locked=i>data.unlocked,o=document.createElement('li');
+  o.dataset.index=i;o.tabIndex=-1;o.setAttribute('role','option');
+  o.setAttribute('aria-selected',String(i===selected));o.setAttribute('aria-disabled',String(locked));
+  o.append(node('span',(i+1)+'. '+s.name));if(locked)o.append(node('small','Locked'));
+  else if(i===selected)o.append(node('small','Selected'));
+  return o;
+ }));
+ $('resume').hidden=!data.room;
  const b=data.best[selected];$('records').textContent=b?'Best on this browser: £'+b:'Earn £'+SHIFTS[selected].target+' to clear this shift.';
 }
+function positionShifts(){
+ const r=shiftToggle.getBoundingClientRect(),below=window.innerHeight-r.bottom-12,above=r.top-12;
+ const flip=below<215&&above>below,height=Math.max(96,Math.min(285,flip?above:below));
+ Object.assign(shifts.style,{left:r.left+'px',width:r.width+'px',maxHeight:height+'px',top:flip?'auto':(r.bottom+5)+'px',bottom:flip?(window.innerHeight-r.top+5)+'px':'auto'});
+}
+function focusOption(index){
+ focusShift=Math.max(0,Math.min(data.unlocked,index));
+ const o=shifts.querySelector('[data-index="'+focusShift+'"]');
+ o?.focus({preventScroll:true});o?.scrollIntoView({block:'nearest'});
+}
+function openShifts(index=selectedShift){
+ if(shifts.matches(':popover-open'))return;
+ positionShifts();shifts.showPopover();shiftToggle.setAttribute('aria-expanded','true');focusOption(index);
+}
+function closeShifts(returnFocus=false){
+ if(!shifts.matches(':popover-open'))return;
+ shifts.hidePopover();shiftToggle.setAttribute('aria-expanded','false');
+ if(returnFocus)shiftToggle.focus({preventScroll:true});
+}
+function selectShift(index){
+ if(!Number.isInteger(index)||index<0||index>data.unlocked)return;
+ closeShifts(true);picker(index);$('start').textContent='Start shift';
+}
+shiftToggle.onclick=()=>shifts.matches(':popover-open')?closeShifts(true):openShifts();
+shiftToggle.addEventListener('keydown',e=>{
+ if(['ArrowDown','ArrowUp','Home','End'].includes(e.key)){e.preventDefault();openShifts(e.key==='Home'?0:e.key==='End'?data.unlocked:selectedShift);}
+});
+shifts.addEventListener('click',e=>{const o=e.target.closest('[data-index]');if(o)selectShift(Number(o.dataset.index));});
+shifts.addEventListener('keydown',e=>{
+ if(e.key==='Tab'){e.preventDefault();closeShifts(false);(e.shiftKey?shiftToggle:$('start')).focus({preventScroll:true});return;}
+ if(!['Escape','ArrowDown','ArrowUp','Home','End','Enter',' '].includes(e.key))return;
+ e.preventDefault();e.stopPropagation();
+ if(e.key==='Escape'){closeShifts(true);return;}
+ if(e.key==='Enter'||e.key===' '){selectShift(focusShift);return;}
+ focusOption(e.key==='Home'?0:e.key==='End'?data.unlocked:focusShift+(e.key==='ArrowDown'?1:-1));
+});
+window.addEventListener('resize',()=>{if(shifts.matches(':popover-open'))positionShifts();});
 function menu(){
  if(playing){data.room=room;save();}
  playing=false;sound.setPlaying(false);generation++;selectedStation=null;room=shiftRoom(0);
@@ -223,11 +282,17 @@ window.addEventListener('keydown',e=>{
 $('coffeeStation').onclick=()=>openStation(selectedStation==='coffee'?null:'coffee');
 $('pastryStation').onclick=()=>openStation(selectedStation==='pastry'?null:'pastry');
 $('closeStation').onclick=()=>{const id=selectedStation==='coffee'?'coffeeStation':'pastryStation';openStation(null);$(id).focus({preventScroll:true});};
-document.addEventListener('pointerdown',e=>{const settings=$('settings');if(settings.open&&!settings.contains(e.target))settings.open=false;});
-$('start').onclick=()=>begin(Number($('shiftPick').value));$('resume').onclick=()=>{if(data.room)begin(data.room.shiftIndex,true);};
-$('shiftPick').onchange=()=>{picker(Number($('shiftPick').value));$('start').textContent='Start shift';};
+document.addEventListener('pointerdown',e=>{const settings=$('settings');if(settings.open&&!settings.contains(e.target))settings.open=false;if(!shifts.contains(e.target)&&!shiftToggle.contains(e.target))closeShifts();});
+$('start').onclick=()=>{closeShifts();begin(selectedShift);};$('resume').onclick=()=>{if(data.room)begin(data.room.shiftIndex,true);};
+
 $('restart').onclick=menu;
-function soundLabel(){$('sound').textContent=data.sound?'Sound on':'Sound off';$('sound').setAttribute('aria-pressed',String(data.sound));}
-$('sound').onclick=()=>{data.sound=!data.sound;sound.setEnabled(data.sound);soundLabel();save();};
+function soundLabel(){
+ const b=$('sound'),svg=document.createElementNS(SVG,'svg'),path=document.createElementNS(SVG,'path');
+ svg.setAttribute('viewBox','0 0 24 24');svg.setAttribute('aria-hidden','true');svg.setAttribute('class','speaker-icon');
+ path.setAttribute('d','M3 9v6h4l5 4V5L7 9Z '+(data.sound?'M15 9a4 4 0 0 1 0 6m3-8a7 7 0 0 1 0 10':'M16 10l4 4m0-4-4 4'));
+ svg.append(path);b.replaceChildren(svg,node('span','Sound'));
+ b.setAttribute('aria-pressed',String(data.sound));b.title=data.sound?'Mute sound':'Enable sound';
+}
+$('sound').onclick=()=>{data.sound=!data.sound;musicMessage();sound.setEnabled(data.sound,true);soundLabel();save();};
 fetch('./api/status',{signal:AbortSignal.timeout(3000)}).then(r=>r.json()).then(r=>{$('unlock').hidden=!r.configured;}).catch(()=>{});
 picker();soundLabel();render();
