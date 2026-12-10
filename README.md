@@ -19,3 +19,14 @@ Public visitors can play using the built-in house waiter without credentials. A 
 - exe.dev: `npm start` on an authorised VM, proxy port 8000; configure the same server-side variables and access limits. No external hardware, asset APIs or CDN are used.
 
 A Trigger.dev development test completed and returned the expected order using its non-AI policy. The production deployment was blocked by card verification despite redeemed credit. The campaign works without a provider; use the protected presenter mode to test a live provider separately. Do not claim an OpenAI or production sponsor run unless you can see it finish.
+
+## Audio credits
+
+The game opens muted. Enable Sound to play the soundtrack during a shift.
+
+- [Coffee House Bump](https://opengameart.org/content/coffee-house-bump) by OatCog, CC0. A 19.2-second repeated section, encoded as a mono MP3.
+- [Correct Bell](https://opengameart.org/content/correct-bell) by Fupi, CC0. Shortened with a fade.
+- [Waterflow Sound](https://opengameart.org/content/waterflow-sound) by TyberiusGames, CC0. A short excerpt with fades for the espresso machine.
+- [Purchasing Sound Effect](https://opengameart.org/content/purchasing-sound-effect) by Spring Spring, CC0. Shortened for the till.
+
+[CC0 1.0 Universal](https://creativecommons.org/publicdomain/zero/1.0/)

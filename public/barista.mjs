@@ -1,3 +1,4 @@
+import {cafeSound,serviceCues,audioState} from './cafe-sound.mjs';
 import {draw} from './diner-art.mjs';
 import {MENU,SHIFTS} from './diner-menu.mjs';
 import {shiftRoom,step,ticketList,startPrep,startWalk,callPickup,dispatchOptions,useDispatch,STATIONS,prepOptions,prepClock,restoreCounter,behindCounter} from './diner-service.mjs';
@@ -6,17 +7,13 @@ const KEY='second-ticket-barista-v1';
 let data={unlocked:0,best:{},room:null,sound:false};
 try{const saved=JSON.parse(localStorage.getItem(KEY));if(saved&&Number.isInteger(saved.unlocked)&&SHIFTS[saved.unlocked])data={...data,...saved};}catch{}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(data));}catch{}};
-let selectedStation=null,lastStation='',room=shiftRoom(0),playing=false,clock=0,cursor=null,generation=0,audio,presenter='',lastModel=0,lastSet='',lastNotice='',lastVisual='',lastTickets='',lastTables='',lastStaff='';
+let selectedStation=null,lastStation='',room=shiftRoom(0),playing=false,clock=0,cursor=null,generation=0,presenter='',lastModel=0,lastSet='',lastNotice='',lastVisual='',lastTickets='',lastTables='',lastStaff='';
 const sec=n=>Math.max(0,Math.ceil(n)),fmt=n=>Math.floor(n/60)+':'+String(n%60).padStart(2,'0');
 const node=(tag,text)=>{const el=document.createElement(tag);el.textContent=text;return el;};
 const button=(text,fn)=>{const b=node('button',text);b.type='button';b.onclick=fn;return b;};
-function tone(notes){
- if(!data.sound||!audio)return;
- for(let i=0;i<notes.length;i++){
-  const o=audio.createOscillator(),v=audio.createGain(),t=audio.currentTime+i*.075;
-  o.frequency.value=notes[i];v.gain.setValueAtTime(.04,t);v.gain.exponentialRampToValueAtTime(.001,t+.14);o.connect(v).connect(audio.destination);o.start(t);o.stop(t+.16);
- }
-}
+const sound=cafeSound();
+sound.setEnabled(data.sound);
+document.addEventListener('visibilitychange',()=>sound.setVisible(!document.hidden));
 function picker(selected=data.unlocked){
  $('shiftPick').replaceChildren(...SHIFTS.map((s,i)=>{const o=node('option',(i+1)+'. '+s.name+(i>data.unlocked?' (locked)':''));o.value=i;o.disabled=i>data.unlocked;return o;}));
  $('shiftPick').value=selected;$('resume').hidden=!data.room;
@@ -24,7 +21,7 @@ function picker(selected=data.unlocked){
 }
 function menu(){
  if(playing){data.room=room;save();}
- playing=false;generation++;selectedStation=null;room=shiftRoom(0);
+ playing=false;sound.setPlaying(false);generation++;selectedStation=null;room=shiftRoom(0);
  $('overlayTitle').textContent='Open the café';
  $('overlayText').textContent='You work behind the counter. When a ticket comes in, click a machine and choose what to make. Then call a waiter to collect it.';
  $('start').textContent='Start shift';$('startOverlay').hidden=false;picker();render();
@@ -32,18 +29,18 @@ function menu(){
 function begin(index,resume=false){
  generation++;room=resume?restoreCounter(structuredClone(data.room)):shiftRoom(index);room.rankUntil=null;room.preferred=null;
  clock=performance.now()-room.elapsed*1000;playing=true;lastModel=-10;lastSet='';selectedStation=null;lastNotice='';cursor=null;
- if(data.sound){try{audio??=new AudioContext();audio.resume().catch(()=>{});}catch{}}
+ sound.setPlaying(true);
  $('startOverlay').hidden=true;data.room=room;save();render();$('feedback').focus({preventScroll:true});
 }
 function finish(){
- playing=false;generation++;selectedStation=null;const passed=room.earned>=room.shift.target,i=room.shiftIndex;
+ playing=false;sound.setPlaying(false);generation++;selectedStation=null;const passed=room.earned>=room.shift.target,i=room.shiftIndex;
  if(passed){data.unlocked=Math.max(data.unlocked,Math.min(i+1,SHIFTS.length-1));data.best[i]=Math.max(data.best[i]??0,room.earned);}
  data.room=null;save();
  $('overlayTitle').textContent=passed?(i===SHIFTS.length-1?'All six shifts cleared':'Shift cleared'):'Try this shift again';
  const unserved=room.shift.orders.length-room.served-room.lost;
  $('overlayText').textContent='£'+room.earned+' earned / £'+room.shift.target+' target. '+room.served+' served, '+room.lost+' walked out'+(unserved?', '+unserved+' unserved':'')+'.';
  $('start').textContent=passed&&i<SHIFTS.length-1?'Start next shift':'Start shift';picker(passed?Math.min(i+1,SHIFTS.length-1):i);
- $('startOverlay').hidden=false;tone(passed?[440,554,659]:[330,220]);render();
+ $('startOverlay').hidden=false;render();
 }
 function openStation(station,focus=false){
  if(!playing)return;
@@ -100,7 +97,7 @@ function tickets(){
    card.append(node('p',MENU[i.id].name+(active?' / In progress':'')));
   });
   if(g.state==='ready'&&!g.called){
-   const b=button('Call waiter for '+g.name,()=>{if(callPickup(room,g.id)){tone([587,740]);render();}});b.disabled=!playing;card.append(b);
+   const b=button('Call waiter for '+g.name,()=>{if(callPickup(room,g.id)){render();}});b.disabled=!playing;card.append(b);
   }
   if(g.called)card.append(node('p',g.state==='delivery'?'On the way':'Waiting at the pass'));
   return card;
@@ -115,7 +112,7 @@ function render(){
  $('queue').textContent=playing?pending.filter(g=>!g.takeaway).length+' waiting to sit / '+pending.filter(g=>g.takeaway).length+' takeaway':'Doors closed';
  $('delay').textContent=playing&&room.delays?room.delays+(room.delays===1?' aisle delay':' aisle delays'):'';
  const notice=playing||room.closed?room.notice:'Tickets appear when the waiters take orders.';
- if(notice!==lastNotice){$('feedback').textContent=notice;if(lastNotice&&playing)tone([392]);lastNotice=notice;}
+ if(notice!==lastNotice){$('feedback').textContent=notice;lastNotice=notice;}
  const ts=JSON.stringify(room.tables.map(t=>[t.phase,t.guest]));
  if(ts!==lastTables){lastTables=ts;$('tables').replaceChildren(...room.tables.map(t=>{const el=document.createElement('li');el.append(node('b',t.name),node('span',t.phase==='empty'?'Free':t.guest+(t.phase==='served'?' / Served':'')));return el;}));}
  const staff=JSON.stringify(['waiter','waiter2'].map(id=>room.people[id].job?.task));
@@ -142,7 +139,8 @@ async function rank(){
 let lastSecond=-1;
 setInterval(()=>{
  if(!playing)return;
- rank();const before=room.lastStep;step(room,(performance.now()-clock)/1000);
+ rank();const before=room.lastStep,audioBefore=audioState(room);step(room,(performance.now()-clock)/1000);
+ for(const cue of serviceCues(audioBefore,audioState(room)))sound.cue(cue);
  if(room.closed){finish();return;}
  if(room.lastStep!==before)render();
  const now=Math.floor(room.elapsed);if(now!==lastSecond){lastSecond=now;if(now%3===0)save();}
@@ -160,7 +158,6 @@ $('start').onclick=()=>begin(Number($('shiftPick').value));$('resume').onclick=(
 $('shiftPick').onchange=()=>{picker(Number($('shiftPick').value));$('start').textContent='Start shift';};
 $('restart').onclick=menu;
 function soundLabel(){$('sound').textContent=data.sound?'Sound on':'Sound off';$('sound').setAttribute('aria-pressed',String(data.sound));}
-$('sound').onclick=()=>{try{audio??=new AudioContext();audio.resume().catch(()=>{});data.sound=!data.sound;soundLabel();save();tone([440,554]);}catch{}};
-$('unlockForm').onsubmit=e=>{e.preventDefault();presenter=$('presenter').value;$('presenter').value='';if(presenter){$('unlock').open=false;$('dispatchSource').textContent='Live dispatch will be tried when tickets compete.';}};
+$('sound').onclick=()=>{data.sound=!data.sound;sound.setEnabled(data.sound);soundLabel();save();};
 fetch('./api/status',{signal:AbortSignal.timeout(3000)}).then(r=>r.json()).then(r=>{$('unlock').hidden=!r.configured;}).catch(()=>{});
 picker();soundLabel();render();
